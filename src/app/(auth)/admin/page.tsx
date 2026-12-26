@@ -9,7 +9,9 @@ import { StatsDashboard } from "@/features/admin-stats/stats-dashboard";
 import { hasPermission } from "@/features/auth/roles";
 import { requirePermission } from "@/features/auth/session";
 import { UserSummary } from "@/features/auth/user-summary";
+import { countPendingStockAlerts } from "@/features/stock-alerts/service";
 import { createClient } from "@/lib/supabase/server";
+import { formatNumber } from "@/lib/utils/format";
 
 export const metadata: Metadata = { title: "منطقة الإدارة" };
 
@@ -17,7 +19,9 @@ export default async function AdminPage() {
   const user = await requirePermission("admin:access", "/admin");
   // Statistics are the owner's alone (the RPCs refuse everyone else too).
   const isOwner = hasPermission(user, "accounts:manage");
-  const dashboard = isOwner ? await loadOwnerDashboard(await createClient()) : null;
+  const db = await createClient();
+  const dashboard = isOwner ? await loadOwnerDashboard(db) : null;
+  const pendingAlerts = await countPendingStockAlerts(db);
 
   return (
     <PageMain>
@@ -28,6 +32,12 @@ export default async function AdminPage() {
         </Button>
         <Button asChild size="lg" variant="secondary">
           <Link href="/admin/technicians">إدارة الفنيين</Link>
+        </Button>
+        <Button asChild size="lg" variant="secondary">
+          <Link href="/admin/stock-alerts">
+            طلبات تنبيه رجوع منتج
+            {pendingAlerts > 0 && <> ({formatNumber(pendingAlerts)} منتظر)</>}
+          </Link>
         </Button>
         {isOwner && (
           <Button asChild size="lg" variant="outline">
