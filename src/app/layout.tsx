@@ -1,0 +1,66 @@
+import "@fontsource-variable/cairo";
+import "./globals.css";
+
+import type { Metadata, Viewport } from "next";
+
+import { localeConfig } from "@/config/locale";
+import { siteConfig } from "@/config/site";
+
+export const metadata: Metadata = {
+  // Absolute URLs for canonical/OG come from NEXT_PUBLIC_SITE_URL (or
+  // Netlify's URL), so the preview sub-path and the real domain both work.
+  metadataBase: new URL(siteConfig.url),
+  title: { default: siteConfig.name, template: `%s | ${siteConfig.name}` },
+  description: siteConfig.description,
+  applicationName: siteConfig.nameEn,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "ar_EG",
+    siteName: siteConfig.name,
+    title: `${siteConfig.legalName} — ${siteConfig.category}`,
+    description: siteConfig.description,
+    url: "/",
+    images: [
+      {
+        // JPEG (not WebP/SVG) so WhatsApp/Facebook render the banner card.
+        url: "/images/abu-kareem-banner.jpg",
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: "محل أبو كريم — رسيفرات وشاشات وأطباق، بيع وتركيب وصيانة",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${siteConfig.legalName} — ${siteConfig.category}`,
+    description: siteConfig.description,
+    images: ["/images/abu-kareem-banner.jpg"],
+  },
+  // Keep the unfinished site out of search engines. Enable indexing at launch.
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eef6ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#030d1d" },
+  ],
+  colorScheme: "dark light",
+};
+
+// Runs before first paint: saved choice wins, then the device setting,
+// then the cinematic dark default. Keeps the toggle flash-free.
+const themeInitScript = `(function(){try{var t=localStorage.getItem("abu-kareem-theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();`;
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang={localeConfig.lang} dir={localeConfig.dir} data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
