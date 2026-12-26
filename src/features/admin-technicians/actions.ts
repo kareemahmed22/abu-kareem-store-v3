@@ -57,3 +57,48 @@ export async function deleteTechnician(
   refresh();
   redirect("/admin/technicians?deleted=1");
 }
+
+// Photo upload is the same three steps as product images: a one-file permission,
+// the browser sends the bytes straight to Storage, then the server checks the
+// stored file before pointing `photo_path` at it. Each step re-checks the admin.
+import {
+  abandonTechnicianPhotoUploadRecord,
+  deleteTechnicianPhotoRecord,
+  finalizeTechnicianPhotoUploadRecord,
+  requestTechnicianPhotoUploadRecord,
+  type TechnicianPhotoTicket,
+} from "./photo-service";
+import type { TechnicianPhotoState } from "./types";
+
+export async function requestTechnicianPhotoUpload(
+  technicianId: string,
+  input: { mime: string; size: number },
+): Promise<TechnicianPhotoTicket> {
+  const db = await adminClient();
+  return requestTechnicianPhotoUploadRecord(db, technicianId, input);
+}
+
+export async function finalizeTechnicianPhotoUpload(
+  technicianId: string,
+  input: { path: string },
+): Promise<TechnicianPhotoState> {
+  const db = await adminClient();
+  const state = await finalizeTechnicianPhotoUploadRecord(db, technicianId, input);
+  if (state.status === "success") refresh(technicianId);
+  return state;
+}
+
+export async function abandonTechnicianPhotoUpload(
+  technicianId: string,
+  input: { path: string },
+): Promise<TechnicianPhotoState> {
+  const db = await adminClient();
+  return abandonTechnicianPhotoUploadRecord(db, technicianId, input);
+}
+
+export async function deleteTechnicianPhoto(technicianId: string): Promise<TechnicianPhotoState> {
+  const db = await adminClient();
+  const state = await deleteTechnicianPhotoRecord(db, technicianId);
+  if (state.status === "success") refresh(technicianId);
+  return state;
+}

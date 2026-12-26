@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { z } from "zod";
 
+import { isTechnicianPhotoPath, TECHNICIAN_PHOTOS_BUCKET } from "@/features/technicians/photo-rules";
 import type { createClient } from "@/lib/supabase/server";
 
 import { type TechnicianFieldErrors, type TechnicianFormValues, parseTechnicianForm, slugify } from "./schema";
@@ -124,12 +125,25 @@ export async function deleteTechnicianRecord(db: Db, id: string, confirmed: bool
 
   const { data: technician, error } = await db
     .from("technicians")
-    .select("id, is_published")
+    .select("id, is_published, photo_path")
     .eq("id", id)
     .maybeSingle();
   if (error) return dbFailure("delete: lookup", error);
   if (!technician) return failure(undefined, {}, messages.notFound);
   if (technician.is_published) return failure(undefined, {}, messages.deletePublished);
+
+  // The photo file goes first: if that fails nothing is lost, and no orphan is left.
+  if (technician.photo_path) {
+    if (!isTechnicianPhotoPath(id, technician.photo_path)) {
+      console.error("[admin-technicians] delete: refusing unsafe photo path", { technicianId: id });
+      return failure(undefined, {}, messages.generic);
+    }
+    const removed = await db.storage.from(TECHNICIAN_PHOTOS_BUCKET).remove([technician.photo_path]);
+    if (removed.error) {
+      logDbError("delete: photo remove", { message: removed.error.message });
+      return failure(undefined, {}, messages.generic);
+    }
+  }
 
   const { data: rows, error: deleteError } = await db.from("technicians").delete().eq("id", id).select("id");
   if (deleteError) return dbFailure("delete technician", deleteError);

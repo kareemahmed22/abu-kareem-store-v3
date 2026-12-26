@@ -25,7 +25,7 @@ export default async function TechnicianPage({ params }: PageProps<"/technicians
       <Container className="flex max-w-3xl flex-col gap-6 py-10">
         <Card className="flex flex-col gap-6 p-5 sm:p-8">
           <div className="flex items-center gap-4">
-            <TechnicianAvatar name={technician.name} className="size-20" />
+            <TechnicianAvatar name={technician.name} photoUrl={technician.photoUrl} className="size-20" />
             <h1 className="text-title break-words">{technician.name}</h1>
           </div>
           {technician.description && <p className="whitespace-pre-line">{technician.description}</p>}

@@ -10,6 +10,15 @@ export type TechnicianFormState = {
 
 export const initialTechnicianFormState: TechnicianFormState = { status: "idle" };
 
+/** What a photo action tells the form. Same shape as the product ImageState. */
+export type TechnicianPhotoState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  count: number;
+  /** The uploaded file may still be in Storage; the browser asks once more to clean it. */
+  leftover?: boolean;
+};
+
 /** A technician as the admin sees every row, drafts and deactivated ones included. */
 export type AdminTechnician = {
   id: string;
@@ -23,5 +32,8 @@ export type AdminTechnician = {
   isActive: boolean;
   isPublished: boolean;
   sortOrder: number;
+  photoPath: string | null;
+  /** Signed URL for the admin preview; only the single-technician query fills it. */
+  photoUrl: string | null;
   updatedAt: string;
 };

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { signImagePaths } from "@/features/products/image-urls";
+import { TECHNICIAN_PHOTOS_BUCKET } from "@/features/technicians/photo-rules";
 import type { createClient } from "@/lib/supabase/server";
 
 import type { AdminTechnician } from "./types";
@@ -7,7 +9,7 @@ import type { AdminTechnician } from "./types";
 type Db = Awaited<ReturnType<typeof createClient>>;
 
 const columns =
-  "id, slug, name, phone, whatsapp, description, specialties, service_areas, is_active, is_published, sort_order, updated_at";
+  "id, slug, name, phone, whatsapp, description, specialties, service_areas, is_active, is_published, sort_order, photo_path, updated_at";
 
 type Row = {
   id: string;
@@ -21,6 +23,7 @@ type Row = {
   is_active: boolean;
   is_published: boolean;
   sort_order: number;
+  photo_path: string | null;
   updated_at: string;
 };
 
@@ -36,6 +39,8 @@ const toAdmin = (row: Row): AdminTechnician => ({
   isActive: row.is_active,
   isPublished: row.is_published,
   sortOrder: row.sort_order,
+  photoPath: row.photo_path,
+  photoUrl: null,
   updatedAt: row.updated_at,
 });
 
@@ -59,5 +64,11 @@ export async function getAdminTechnician(db: Db, id: string): Promise<AdminTechn
     console.error("[admin-technicians] get", { code: error.code, message: error.message });
     throw new Error("Could not load the technician");
   }
-  return data ? toAdmin(data) : null;
+  if (!data) return null;
+  const technician = toAdmin(data);
+  if (technician.photoPath) {
+    const urls = await signImagePaths(db, [technician.photoPath], TECHNICIAN_PHOTOS_BUCKET);
+    technician.photoUrl = urls.get(technician.photoPath) ?? null;
+  }
+  return technician;
 }

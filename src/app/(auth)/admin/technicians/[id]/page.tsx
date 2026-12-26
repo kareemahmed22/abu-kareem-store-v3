@@ -9,9 +9,17 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { deleteTechnician, updateTechnician } from "@/features/admin-technicians/actions";
+import {
+  abandonTechnicianPhotoUpload,
+  deleteTechnician,
+  deleteTechnicianPhoto,
+  finalizeTechnicianPhotoUpload,
+  requestTechnicianPhotoUpload,
+  updateTechnician,
+} from "@/features/admin-technicians/actions";
 import { DeleteTechnicianForm } from "@/features/admin-technicians/components/delete-technician-form";
 import { TechnicianForm } from "@/features/admin-technicians/components/technician-form";
+import { TechnicianPhotoManager } from "@/features/admin-technicians/components/technician-photo-manager";
 import { getAdminTechnician } from "@/features/admin-technicians/queries";
 import { type TechnicianFormValues, tagsToInput } from "@/features/admin-technicians/schema";
 import { requirePermission } from "@/features/auth/session";
@@ -85,6 +93,22 @@ export default async function EditTechnicianPage({
               mode="edit"
               action={updateTechnician.bind(null, technician.id)}
               defaults={defaults}
+            />
+          </Card>
+        </section>
+
+        <section aria-labelledby="photo-title">
+          <h2 id="photo-title" className="text-section mb-4">
+            صورة الفني
+          </h2>
+          <Card className="p-5 sm:p-6">
+            <TechnicianPhotoManager
+              technicianName={technician.name}
+              photoUrl={technician.photoUrl}
+              request={requestTechnicianPhotoUpload.bind(null, technician.id)}
+              finalize={finalizeTechnicianPhotoUpload.bind(null, technician.id)}
+              abandon={abandonTechnicianPhotoUpload.bind(null, technician.id)}
+              remove={deleteTechnicianPhoto.bind(null, technician.id)}
             />
           </Card>
         </section>
