@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { Button } from "@/components/ui/button";
 import { searchHref } from "@/config/navigation";
 import { shopPhoneHref, shopWhatsappHref } from "@/lib/whatsapp";
@@ -69,6 +70,7 @@ export function MobileNavigation() {
                 </a>
               </Button>
             )}
+            <InstallAppButton className="w-full justify-start" />
             {call && (
               <Button asChild variant="secondary" className="justify-start">
                 <a href={call}>
