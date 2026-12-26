@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, MessageCircle, Phone, Search, Sparkles, X } from "lucide-react";
+import { Menu, MessageCircle, Phone, Radio, Search, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
@@ -47,6 +47,12 @@ export function MobileNavigation() {
               <Link href="/finder" onClick={() => setOpen(false)}>
                 <Sparkles aria-hidden="true" />
                 اعثر على الجهاز المناسب
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="justify-start">
+              <Link href="/remote-finder" onClick={() => setOpen(false)}>
+                <Radio aria-hidden="true" />
+                اعثر على الريموت المتوافق
               </Link>
             </Button>
             <Button asChild variant="outline" className="justify-start">

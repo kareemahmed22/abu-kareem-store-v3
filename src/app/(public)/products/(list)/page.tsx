@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Radio, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -40,6 +40,20 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
             <span className="block font-black">محتار؟ خلّينا نرشّح لك</span>
             <span className="block text-sm font-bold text-muted-foreground">
               جاوب 4 أسئلة سريعة عن احتياجك وميزانيتك، ونقولك الأنسب ليك.
+            </span>
+          </span>
+        </Link>
+        <Link
+          href="/remote-finder"
+          className="card-glass card-lift mb-6 flex min-h-16 items-center gap-3 rounded-2xl border border-signal/40 p-4 shadow-card"
+        >
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-signal/40 bg-gradient-to-br from-[#0b2a4a] to-[#04162e] text-signal">
+            <Radio aria-hidden="true" className="size-5" />
+          </span>
+          <span>
+            <span className="block font-black">الريموت ضاع أو عطل؟</span>
+            <span className="block text-sm font-bold text-muted-foreground">
+              اختار نوع الجهاز والماركة، وهنرشّح لك الريموت البديل المتوافق.
             </span>
           </span>
         </Link>
