@@ -66,6 +66,14 @@ export function SiteFooter() {
             ))}
             <li>
               <Link
+                href="/privacy"
+                className="inline-flex min-h-11 items-center font-bold text-muted-foreground hover:text-signal"
+              >
+                سياسة الخصوصية
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/login"
                 className="inline-flex min-h-11 items-center gap-2 font-bold text-muted-foreground hover:text-signal"
               >
