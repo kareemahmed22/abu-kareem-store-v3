@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "./password-input";
 import { Label } from "@/components/ui/label";
 
 export function ResetPasswordForm() {
@@ -81,9 +81,8 @@ export function ResetPasswordForm() {
       )}
       <div className="flex flex-col gap-1">
         <Label htmlFor="reset-password">كلمة المرور الجديدة</Label>
-        <Input
+        <PasswordInput
           id="reset-password"
-          type="password"
           dir="ltr"
           className="text-end"
           autoComplete="new-password"
@@ -94,9 +93,8 @@ export function ResetPasswordForm() {
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor="reset-confirm">اكتبها تاني</Label>
-        <Input
+        <PasswordInput
           id="reset-confirm"
-          type="password"
           dir="ltr"
           className="text-end"
           autoComplete="new-password"

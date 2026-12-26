@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { getHcaptchaSiteKey } from "@/lib/captcha";
 
 import { signIn } from "./actions";
+import { PasswordInput } from "./password-input";
 import { loginMessages } from "./messages";
 import type { LoginState } from "./schema";
 
@@ -74,9 +75,8 @@ export function LoginForm({ next, disabled }: { next?: string; disabled?: boolea
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor="login-password">كلمة المرور</Label>
-        <Input
+        <PasswordInput
           {...fieldProps("password", state.fieldErrors?.password)}
-          type="password"
           autoComplete="current-password"
           disabled={disabled}
         />
