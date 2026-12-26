@@ -20,4 +20,15 @@ export type AdminAccount = {
   role: UserRole;
   isActive: boolean;
   createdAt: string;
+  /** The technician record linked to this account, if any. */
+  technicianId: string | null;
+  technicianName: string | null;
+};
+
+/** One technician record the owner may link, in the grant form. */
+export type TechnicianAccountOption = {
+  id: string;
+  name: string;
+  /** Already linked to an account, so it cannot be granted again. */
+  isLinked: boolean;
 };

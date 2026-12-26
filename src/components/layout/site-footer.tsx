@@ -6,6 +6,7 @@ import { mainNavigation } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
 import { formatShopPhone, shopPhoneHref, shopWhatsappHref } from "@/lib/whatsapp";
 
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { ShareSiteButton } from "@/components/shared/share-site-button";
 
 import { BrandMark } from "./brand-mark";
@@ -47,6 +48,7 @@ export function SiteFooter() {
               </a>
             )}
             <ShareSiteButton />
+            <InstallAppButton />
           </div>
         </div>
         <nav aria-labelledby="footer-nav-title">

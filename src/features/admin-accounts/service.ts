@@ -5,7 +5,7 @@ import { z } from "zod";
 import { userRoles } from "@/features/auth/roles";
 import type { createClient } from "@/lib/supabase/server";
 
-import { parseAccountAccessForm, parseGrantAdminForm } from "./schema";
+import { parseAccountAccessForm, parseGrantAdminForm, parseGrantTechnicianForm } from "./schema";
 import type { AccountFormState, AdminAccount } from "./types";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -20,6 +20,13 @@ export const accountAdminMessages = {
   self: "لا يمكنك تغيير صلاحية حسابك أو إيقافه.",
   owner: "حساب المالك لا يُعدَّل من هنا.",
   granted: "تم منح الحساب صلاحيات مدير المحل.",
+  technicianGranted: "تم منح الحساب دور فني وربطه بسجل الفني.",
+  technicianNotFound: "سجل الفني ده مش موجود. حدّث الصفحة واختر سجلًا موجودًا.",
+  technicianLinked: "سجل الفني ده مربوط بحساب تاني بالفعل. اختر سجلًا غير مربوط.",
+  accountLinked:
+    "الحساب ده مربوط بسجل فني تاني بالفعل. غيّر دوره من قائمة الحسابات لفك الربط الأول، وبعدين اربطه من هنا.",
+  technicianNotLinked:
+    "الحساب مش مربوط بسجل فني، فلا يمكن جعله فنيًا من هنا. استخدم نموذج «إضافة فني» واختر سجل الفني.",
   saved: "تم حفظ صلاحيات الحساب.",
 } as const;
 
@@ -43,6 +50,18 @@ function failure(
 function dbFailure(scope: string, error: DbError, values?: AccountFormState["values"]) {
   logDbError(scope, error);
   const code = error?.message ?? "";
+  if (code.includes("technician_not_found")) {
+    return failure(values, { technicianId: messages.technicianNotFound }, messages.fix);
+  }
+  if (code.includes("technician_already_linked")) {
+    return failure(values, { technicianId: messages.technicianLinked }, messages.fix);
+  }
+  if (code.includes("account_already_linked")) {
+    return failure(values, { email: messages.accountLinked }, messages.fix);
+  }
+  if (code.includes("technician_not_linked")) {
+    return failure(values, {}, messages.technicianNotLinked);
+  }
   if (error?.code === "P0002" || code.includes("account_not_found")) {
     return failure(values, { email: messages.notFound }, messages.fix);
   }
@@ -61,6 +80,10 @@ const accountRowSchema = z.object({
   role: z.enum(userRoles),
   is_active: z.boolean(),
   created_at: z.string(),
+  // Optional so the page still loads if this code ships before the
+  // technician-accounts migration is applied; the RPC returns them after it.
+  technician_id: z.uuid().nullable().optional(),
+  technician_name: z.string().nullable().optional(),
 });
 
 function toAdminAccount(row: z.infer<typeof accountRowSchema>): AdminAccount {
@@ -71,6 +94,8 @@ function toAdminAccount(row: z.infer<typeof accountRowSchema>): AdminAccount {
     role: row.role,
     isActive: row.is_active,
     createdAt: row.created_at,
+    technicianId: row.technician_id ?? null,
+    technicianName: row.technician_name ?? null,
   };
 }
 
@@ -105,7 +130,34 @@ export async function grantAdminRecord(
   return { status: "success", message: messages.granted, values: parsed.values };
 }
 
-/** Change one account's role (admin/customer) and activation. Owners and self are refused twice: here and in the RPC. */
+/**
+ * Give an existing, confirmed account the technician role and link it to an
+ * existing technician record. The RPC refuses owners, self, unconfirmed
+ * accounts, a record linked to another account and an account linked to
+ * another record.
+ */
+export async function grantTechnicianRecord(
+  db: Db,
+  actorId: string,
+  source: FormData,
+): Promise<AccountFormState> {
+  const parsed = parseGrantTechnicianForm(source);
+  if (!parsed.ok) return failure(parsed.values, parsed.fieldErrors, messages.fix);
+
+  const { error } = await db.rpc("grant_technician_by_email", {
+    target_email: parsed.email,
+    target_technician_id: parsed.technicianId,
+  });
+  if (error) return dbFailure("grant technician", error, parsed.values);
+  void actorId; // The RPC re-checks the caller; the id is here for symmetry and tests.
+  return { status: "success", message: messages.technicianGranted, values: parsed.values };
+}
+
+/**
+ * Change one account's role (admin/technician/customer) and activation.
+ * 'technician' needs an existing link; any other role unlinks the record in
+ * the RPC. Owners and self are refused twice: here and in the RPC.
+ */
 export async function setAccountAccessRecord(
   db: Db,
   actorId: string,

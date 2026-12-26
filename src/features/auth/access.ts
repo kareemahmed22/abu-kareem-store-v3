@@ -2,8 +2,12 @@ import { z } from "zod";
 
 import { hasPermission, type Permission, type UserRole, userRoles } from "./roles";
 
-/** Paths that require a session. `src/proxy.ts` must match each of them. */
-export const protectedPaths = ["/account", "/admin"] as const;
+/**
+ * Paths that require a session. `src/proxy.ts` must match each of them.
+ * `/technician` is the linked technician's own page; the public directory
+ * stays `/technicians` (plural) and is not protected.
+ */
+export const protectedPaths = ["/account", "/admin", "/technician"] as const;
 
 export type ProtectedPath = (typeof protectedPaths)[number];
 
@@ -91,13 +95,25 @@ export function decideAccess(
 }
 
 export function homePathFor(role: UserRole): ProtectedPath {
-  return hasPermission({ role, isActive: true }, "admin:access") ? "/admin" : "/account";
+  const user = { role, isActive: true };
+  if (hasPermission(user, "admin:access")) return "/admin";
+  if (hasPermission(user, "technician:self")) return "/technician";
+  return "/account";
 }
+
+/** The permission each protected path itself demands. */
+const pathPermissions: Record<ProtectedPath, Permission> = {
+  "/account": "account:view",
+  "/admin": "admin:access",
+  "/technician": "technician:self",
+};
 
 /** `next` is user input: only known internal paths the role may open are used. */
 export function destinationAfterLogin(role: UserRole, next: unknown): ProtectedPath {
   const requested = protectedPaths.find((path) => path === next);
-  if (!requested || (requested === "/admin" && homePathFor(role) !== "/admin")) return homePathFor(role);
+  if (!requested || !hasPermission({ role, isActive: true }, pathPermissions[requested])) {
+    return homePathFor(role);
+  }
   return requested;
 }
 

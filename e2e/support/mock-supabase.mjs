@@ -146,10 +146,17 @@ const bearer = (req) => /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[
 const PRODUCT_FIELDS = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const AVAILABILITY = ["in_stock", "out_of_stock", "on_request"];
 
-function isActiveAdmin(req) {
+function callerUser(req) {
   const claims = verify(bearer(req));
-  const caller = claims && [...state.users.values()].find((candidate) => candidate.id === claims.sub);
+  return claims ? [...state.users.values()].find((candidate) => candidate.id === claims.sub) : undefined;
+}
+function isActiveAdmin(req) {
+  const caller = callerUser(req);
   return Boolean(["admin", "owner"].includes(caller?.profile?.role) && caller.profile.is_active);
+}
+function isActiveTechnician(req) {
+  const caller = callerUser(req);
+  return Boolean(caller?.profile?.role === "technician" && caller.profile.is_active);
 }
 const publishedProduct = (id) => state.catalog.products.some((row) => row.id === id && row.is_published);
 
@@ -292,6 +299,7 @@ async function handle(req, res) {
   if (path === "/__control/technicians") {
     const row = {
       id: crypto.randomUUID(), description: null, whatsapp: null, is_published: false, is_active: true, sort_order: 0,
+      photo_path: null, profile_id: null,
       specialties: ["استقبال القنوات"], service_areas: ["القاهرة"], phone: "01012345678", ...(await readJson(req)),
     };
     row.created_at = row.updated_at = new Date().toISOString();
@@ -432,11 +440,17 @@ async function handle(req, res) {
   if (path === "/rest/v1/technicians") {
     const table = state.catalog.technicians;
     const admin = isActiveAdmin(req);
+    const caller = callerUser(req);
     if (req.method === "GET") {
-      const visible = table.filter((row) => admin || (row.is_published && row.is_active));
+      const visible = table.filter(
+        (row) =>
+          admin ||
+          (row.is_published && row.is_active) ||
+          (isActiveTechnician(req) && row.profile_id === caller.id),
+      );
       return respondRows(res, req, applyQuery(visible, url, req), url);
     }
-    if (!admin) {
+    if (!admin && req.method !== "PATCH") {
       state.writes.denied++;
       return send(res, 403, { code: "42501", message: "permission denied for table technicians" });
     }
@@ -455,6 +469,19 @@ async function handle(req, res) {
       const matching = applyQuery(table, url, req, { paginate: false });
       if (req.method === "PATCH") {
         const changes = await readJson(req);
+        if (!admin) {
+          // A linked technician edits only their own record's self-service
+          // columns; anything else is the trigger's 42501.
+          const selfFields = ["name", "description", "specialties", "service_areas", "photo_path"];
+          const own =
+            isActiveTechnician(req) &&
+            matching.length > 0 &&
+            matching.every((row) => row.profile_id === caller.id);
+          if (!own || Object.keys(changes).some((key) => !selfFields.includes(key))) {
+            state.writes.denied++;
+            return send(res, 403, { code: "42501", message: "technician_columns_protected" });
+          }
+        }
         for (const row of matching) {
           const error = checkTechnician({ ...row, ...changes }, row.id);
           if (error) return send(res, error.status, error.body);
@@ -624,16 +651,23 @@ async function handle(req, res) {
     const isOwner = caller?.profile?.role === "owner" && caller.profile.is_active;
     if (!isOwner) return send(res, 403, { code: "42501", message: "owner_required" });
     const body = await readJson(req);
-    const row = (user) => ({
-      id: user.id, email: user.email, full_name: user.profile?.full_name ?? null,
-      role: user.profile?.role, is_active: user.profile?.is_active,
-      created_at: "2026-12-26T00:00:00Z",
-    });
+    const row = (user) => {
+      const linked = state.catalog.technicians.find((t) => t.profile_id === user.id);
+      return {
+        id: user.id, email: user.email, full_name: user.profile?.full_name ?? null,
+        role: user.profile?.role, is_active: user.profile?.is_active,
+        created_at: "2026-12-26T00:00:00Z",
+        technician_id: linked?.id ?? null, technician_name: linked?.name ?? null,
+      };
+    };
+    const unlink = (userId) => {
+      for (const t of state.catalog.technicians) if (t.profile_id === userId) t.profile_id = null;
+    };
     const fn = path.slice("/rest/v1/rpc/".length);
     if (fn === "list_accounts") {
-      const rank = { owner: 0, admin: 1 };
+      const rank = { owner: 0, admin: 1, technician: 2 };
       return send(res, 200, [...state.users.values()].filter((u) => u.profile)
-        .sort((a, b) => (rank[a.profile.role] ?? 2) - (rank[b.profile.role] ?? 2)).map(row));
+        .sort((a, b) => (rank[a.profile.role] ?? 3) - (rank[b.profile.role] ?? 3)).map(row));
     }
     if (fn === "grant_admin_by_email") {
       const target = [...state.users.values()]
@@ -642,17 +676,39 @@ async function handle(req, res) {
       if (target.id === caller.id) return send(res, 403, { code: "42501", message: "cannot_modify_self" });
       if (target.profile?.role === "owner") return send(res, 403, { code: "42501", message: "cannot_modify_owner" });
       target.profile = { full_name: target.profile?.full_name ?? null, role: "admin", is_active: true };
+      unlink(target.id);
+      return send(res, 200, [row(target)]);
+    }
+    if (fn === "grant_technician_by_email") {
+      const record = state.catalog.technicians.find((t) => t.id === body.target_technician_id);
+      if (!record) return send(res, 404, { code: "P0002", message: "technician_not_found" });
+      const target = [...state.users.values()]
+        .find((u) => u.email.toLowerCase() === String(body.target_email ?? "").trim().toLowerCase());
+      if (!target) return send(res, 404, { code: "P0002", message: "account_not_found" });
+      if (target.id === caller.id) return send(res, 403, { code: "42501", message: "cannot_modify_self" });
+      if (record.profile_id && record.profile_id !== target.id)
+        return send(res, 409, { code: "23505", message: "technician_already_linked" });
+      if (target.profile?.role === "owner") return send(res, 403, { code: "42501", message: "cannot_modify_owner" });
+      const existing = state.catalog.technicians.find((t) => t.profile_id === target.id);
+      if (existing && existing.id !== record.id)
+        return send(res, 409, { code: "23505", message: "account_already_linked" });
+      target.profile = { full_name: target.profile?.full_name ?? null, role: "technician", is_active: true };
+      record.profile_id = target.id;
       return send(res, 200, [row(target)]);
     }
     if (fn === "set_account_access") {
       if (body.new_role === "owner") return send(res, 403, { code: "42501", message: "owner_role_sql_only" });
-      if (!["admin", "customer"].includes(body.new_role)) return send(res, 403, { code: "42501", message: "role_not_manageable" });
+      if (!["admin", "technician", "customer"].includes(body.new_role)) return send(res, 403, { code: "42501", message: "role_not_manageable" });
       if (body.target_id === caller.id) return send(res, 403, { code: "42501", message: "cannot_modify_self" });
       const target = [...state.users.values()].find((u) => u.id === body.target_id && u.profile);
       if (!target) return send(res, 404, { code: "P0002", message: "account_not_found" });
       if (target.profile.role === "owner") return send(res, 403, { code: "42501", message: "cannot_modify_owner" });
+      if (body.new_role === "technician" &&
+          !state.catalog.technicians.some((t) => t.profile_id === target.id))
+        return send(res, 403, { code: "42501", message: "technician_not_linked" });
       target.profile.role = body.new_role;
       target.profile.is_active = body.new_is_active;
+      if (body.new_role !== "technician") unlink(target.id);
       return send(res, 200, [row(target)]);
     }
     return send(res, 404, { message: "not found in mock" });

@@ -81,3 +81,52 @@ test("granting an unknown email explains the dashboard step", async ({ page }) =
   await page.getByRole("button", { name: "منح صلاحيات مدير المحل" }).click();
   await expect(page.getByText(/لا يوجد حساب مؤكد بهذا البريد/)).toBeVisible();
 });
+
+test("the owner links a technician account, who lands on /technician and edits only their record", async ({
+  page,
+}) => {
+  const record = await mock.addTechnician({ name: "أحمد الفني", slug: "ahmed-tech" });
+  await signIn(page, users.owner);
+  await page.goto("/admin/accounts");
+
+  await page.getByLabel("البريد الإلكتروني لحساب الفني").fill(users.customer);
+  await page.getByLabel("سجل الفني").selectOption({ label: "أحمد الفني" });
+  await page.getByRole("button", { name: "منح دور فني وربط السجل" }).click();
+  await expect(page.getByText("تم منح الحساب دور فني وربط السجل.")).toBeVisible();
+  await expect(page.getByText("فني مربوط بسجل")).toBeVisible();
+
+  const accounts = await mock.accounts();
+  const customer = accounts.find((account) => account.email === users.customer);
+  expect(customer).toMatchObject({ role: "technician", is_active: true });
+  const catalog = await mock.catalog();
+  expect(catalog.technicians.find((t) => t.id === record.id)).toMatchObject({
+    profile_id: customer?.id,
+  });
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "تسجيل الخروج" }).click();
+  await expect(page.getByText("تم تسجيل الخروج.")).toBeVisible();
+
+  await page.goto("/login");
+  await page.getByLabel("البريد الإلكتروني").fill(users.customer);
+  await page.getByLabel("كلمة المرور").fill(PASSWORD);
+  await solveCaptcha(page);
+  await page.getByRole("button", { name: "تسجيل الدخول" }).click();
+  await expect(page).toHaveURL(/\/technician$/);
+  await expect(page.getByRole("heading", { name: "صفحة الفني" })).toBeVisible();
+  await expect(page.getByLabel("اسمك")).toHaveValue("أحمد الفني");
+
+  await page.getByLabel("اسمك").fill("أحمد الفني الجديد");
+  await page.getByRole("button", { name: "حفظ بياناتي" }).click();
+  await expect(page.getByText("تم حفظ بياناتك.")).toBeVisible();
+
+  const after = await mock.catalog();
+  expect(after.technicians.find((t) => t.id === record.id)).toMatchObject({
+    name: "أحمد الفني الجديد",
+    phone: "01012345678",
+    is_published: false,
+  });
+
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/account\?error=forbidden/);
+});

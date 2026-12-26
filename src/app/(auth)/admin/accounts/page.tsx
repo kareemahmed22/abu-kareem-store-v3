@@ -1,4 +1,4 @@
-import { ShieldCheck, TriangleAlert, Users } from "lucide-react";
+import { ShieldCheck, TriangleAlert, UserRoundCog, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
@@ -10,9 +10,14 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { AccountAccessForm, GrantAdminForm } from "@/features/admin-accounts/components/account-forms";
+import {
+  AccountAccessForm,
+  GrantAdminForm,
+  GrantTechnicianForm,
+} from "@/features/admin-accounts/components/account-forms";
 import { listAdminAccounts } from "@/features/admin-accounts/service";
-import type { AdminAccount } from "@/features/admin-accounts/types";
+import type { AdminAccount, TechnicianAccountOption } from "@/features/admin-accounts/types";
+import { listAdminTechnicians } from "@/features/admin-technicians/queries";
 import { roleLabels } from "@/features/auth/roles";
 import { requirePermission } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -35,11 +40,27 @@ function AccountRow({ account, isSelf }: { account: AdminAccount; isSelf: boolea
           </dd>
           <dt className="text-muted-foreground">الدور</dt>
           <dd className="font-bold">{roleLabels[account.role]}</dd>
+          {account.technicianId && (
+            <>
+              <dt className="text-muted-foreground">سجل الفني المربوط</dt>
+              <dd className="font-bold">
+                <Link href={`/admin/technicians/${account.technicianId}`} className="underline">
+                  {account.technicianName ?? "سجل فني"}
+                </Link>
+              </dd>
+            </>
+          )}
           <dt className="text-muted-foreground">تاريخ الإنشاء</dt>
           <dd>{formatDate(new Date(account.createdAt))}</dd>
         </dl>
         <div className="flex flex-wrap gap-2">
           {account.role === "owner" && <Badge variant="notice">مالك المحل</Badge>}
+          {account.role === "technician" && account.technicianId && (
+            <Badge variant="notice">فني مربوط بسجل</Badge>
+          )}
+          {account.role === "technician" && !account.technicianId && (
+            <Badge variant="danger">فني من غير ربط</Badge>
+          )}
           {isSelf && <Badge variant="outline">حسابك</Badge>}
           <Badge variant={account.isActive ? "success" : "danger"}>
             {account.isActive ? "مفعّل" : "موقوف"}
@@ -62,19 +83,37 @@ function AccountRow({ account, isSelf }: { account: AdminAccount; isSelf: boolea
 export default async function AdminAccountsPage() {
   const user = await requirePermission("accounts:manage", "/admin");
 
+  const db = await createClient();
   let accounts: AdminAccount[] | null = null;
   try {
-    accounts = await listAdminAccounts(await createClient());
+    accounts = await listAdminAccounts(db);
   } catch (error) {
     unstable_rethrow(error);
     console.error("[admin-accounts] Could not load the account list", error);
+  }
+
+  // Records for the technician grant form; linked ones come from the account
+  // list itself, so no extra column is read here.
+  let technicianOptions: TechnicianAccountOption[] | null = null;
+  try {
+    const linkedIds = new Set(
+      (accounts ?? []).map((account) => account.technicianId).filter(Boolean),
+    );
+    technicianOptions = (await listAdminTechnicians(db)).map((technician) => ({
+      id: technician.id,
+      name: technician.name,
+      isLinked: linkedIds.has(technician.id),
+    }));
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("[admin-accounts] Could not load technician records", error);
   }
 
   return (
     <PageMain>
       <PageHeader
         title="الحسابات والصلاحيات"
-        description="للمالك فقط: امنح حسابًا نفس صلاحيات مدير المحل، أو فعّله وأوقفه واسحب صلاحيته."
+        description="للمالك فقط: امنح حسابًا صلاحيات مدير المحل أو دور فني مربوط بسجله، أو فعّله وأوقفه واسحب صلاحيته."
       />
       <Container className="flex flex-col gap-6 py-10">
         <Card className="flex flex-col gap-4 p-5">
@@ -83,6 +122,20 @@ export default async function AdminAccountsPage() {
             إضافة مدير محل
           </h2>
           <GrantAdminForm />
+        </Card>
+
+        <Card className="flex flex-col gap-4 p-5">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <UserRoundCog aria-hidden="true" className="size-5 text-primary" />
+            إضافة فني
+          </h2>
+          {technicianOptions === null ? (
+            <p role="alert" className="text-sm font-bold text-destructive">
+              تعذر تحميل سجلات الفنيين. أعد تحميل الصفحة بعد قليل.
+            </p>
+          ) : (
+            <GrantTechnicianForm technicians={technicianOptions} />
+          )}
         </Card>
 
         {accounts === null ? (

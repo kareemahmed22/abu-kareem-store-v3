@@ -12,9 +12,9 @@ export const roleLabels: Record<UserRole, string> = {
 };
 
 /**
- * `account:view`, `admin:access`, `catalog:manage`, `technicians:manage` and
- * `accounts:manage` are enforced today, each also by RLS or a guarded RPC.
- * The rest reserve names for later phases.
+ * `account:view`, `admin:access`, `catalog:manage`, `technicians:manage`,
+ * `accounts:manage` and `technician:self` are enforced today, each also by
+ * RLS or a guarded RPC. The rest reserve names for later phases.
  */
 const rolePermissions = {
   // The owner can do everything an admin can, plus manage accounts.
@@ -29,7 +29,9 @@ const rolePermissions = {
   ],
   admin: ["account:view", "admin:access", "catalog:manage", "technicians:manage", "orders:manage", "tasks:assign"],
   staff: ["account:view", "orders:manage"],
-  technician: ["account:view", "tasks:work"],
+  // A technician edits only the record the owner linked to their account
+  // (`/technician`); managing every technician stays with the shop.
+  technician: ["account:view", "technician:self", "tasks:work"],
   customer: ["account:view"],
 } as const satisfies Record<UserRole, readonly string[]>;
 

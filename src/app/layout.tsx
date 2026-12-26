@@ -3,6 +3,7 @@ import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
 
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { localeConfig } from "@/config/locale";
 import { siteConfig } from "@/config/site";
 
@@ -14,6 +15,20 @@ export const metadata: Metadata = {
   description: siteConfig.description,
   applicationName: siteConfig.nameEn,
   alternates: { canonical: "/" },
+  // PWA: installable app (src/app/manifest.ts) with home-screen icons.
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: siteConfig.name,
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     locale: "ar_EG",
@@ -65,7 +80,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ServiceWorkerRegister />
+      </body>
     </html>
   );
 }

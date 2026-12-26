@@ -28,6 +28,11 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
             <Link href="/admin">منطقة الإدارة</Link>
           </Button>
         )}
+        {hasPermission(user, "technician:self") && (
+          <Button asChild>
+            <Link href="/technician">صفحة الفني</Link>
+          </Button>
+        )}
       </UserSummary>
     </PageMain>
   );
