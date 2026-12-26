@@ -1,4 +1,4 @@
-import { MessageCircle } from "lucide-react";
+import { BellRing, MessageCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -73,7 +73,14 @@ export function ProductCard({ product, headingLevel: Heading = "h3" }: ProductCa
             </Link>
           </Button>
           <CompareToggle item={{ slug: product.slug, name: product.name, image: image?.src }} />
-          {order && (
+          {product.availability === "out_of_stock" ? (
+            <Button asChild variant="outline" size="icon" className="size-11 shrink-0">
+              <Link href={`/products/${product.slug}#stock-alert`}>
+                <BellRing aria-hidden="true" className="size-5" />
+                <span className="sr-only">نبّهني لما {product.name} يرجع</span>
+              </Link>
+            </Button>
+          ) : order && (
             <Button asChild variant="whatsapp" size="icon" className="size-11 shrink-0">
               <a href={order} target="_blank" rel="noreferrer">
                 <MessageCircle aria-hidden="true" className="size-5" />

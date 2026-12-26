@@ -117,6 +117,7 @@ async function fetchCatalog(options: { slug?: string; imagesPerProduct: number }
   );
 
   return rows.map((row) => ({
+    id: row.id,
     slug: row.slug,
     name: row.name,
     categoryId: categoryById.get(row.category_id) as ProductCategoryId,
