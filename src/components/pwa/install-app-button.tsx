@@ -30,7 +30,7 @@ type BeforeInstallPromptEvent = Event & {
  *   closes it; the dismissal is remembered in localStorage.
  */
 export function InstallAppButton({ className }: { className?: string }) {
-  const [mode, setMode] = useState<InstallPromptMode>("hidden");
+  const [mode, setMode] = useState<InstallPromptMode>("instructions");
   const [showSteps, setShowSteps] = useState(false);
   const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
 
