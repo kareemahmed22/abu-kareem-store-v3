@@ -6,6 +6,7 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  Radio,
   Scale,
   Search,
   ShieldCheck,
@@ -206,6 +207,15 @@ const bentoCards = [
     span: "",
   },
   {
+    href: "/remote-finder",
+    icon: Radio,
+    title: "الريموت ضاع أو عطل؟",
+    detail: "اختار نوع الجهاز والماركة، وهنرشّح لك الريموت البديل المتوافق.",
+    classes: "from-emerald-400/25 via-teal-500/10 to-transparent border-emerald-300/40",
+    iconClasses: "bg-gradient-to-br from-emerald-300 to-teal-600 text-[#022c22]",
+    span: "sm:col-span-2",
+  },
+  {
     href: "/products",
     icon: Search,
     title: "شوف كل المنتجات",
@@ -228,7 +238,7 @@ export function ExperienceBento() {
           id="experience-title"
           eyebrow="ساعد نفسك تختار"
           title="مش عارف تبدأ منين؟"
-          description="ثلاث طرق سريعة توصّلك للجهاز الصح، من غير ما تقلّب في كل المنتجات."
+          description="أربع طرق سريعة توصّلك للجهاز الصح، من غير ما تقلّب في كل المنتجات."
         />
         <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4">
           {bentoCards.map(({ href, icon: Icon, title, detail, classes, iconClasses, span }, index) => (

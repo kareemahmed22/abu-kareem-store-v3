@@ -23,6 +23,7 @@ const staticPages: ReadonlyArray<{ path: string; changeFrequency: "weekly" | "mo
   { path: "/services", changeFrequency: "monthly", priority: 0.8 },
   { path: "/technicians", changeFrequency: "monthly", priority: 0.8 },
   { path: "/finder", changeFrequency: "monthly", priority: 0.6 },
+  { path: "/remote-finder", changeFrequency: "monthly", priority: 0.6 },
   { path: "/compare", changeFrequency: "monthly", priority: 0.5 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.7 },
   { path: "/privacy", changeFrequency: "monthly", priority: 0.3 },
