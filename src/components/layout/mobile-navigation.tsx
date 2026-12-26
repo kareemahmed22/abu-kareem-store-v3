@@ -44,6 +44,7 @@ export function MobileNavigation() {
             <NavLinks className="flex-col" onNavigate={() => setOpen(false)} />
           </nav>
           <div className="mt-auto flex flex-col gap-2 border-t pt-4">
+            <InstallAppButton className="w-full justify-start" />
             <Button asChild variant="signal" className="justify-start">
               <Link href="/finder" onClick={() => setOpen(false)}>
                 <Sparkles aria-hidden="true" />
@@ -70,7 +71,6 @@ export function MobileNavigation() {
                 </a>
               </Button>
             )}
-            <InstallAppButton className="w-full justify-start" />
             {call && (
               <Button asChild variant="secondary" className="justify-start">
                 <a href={call}>

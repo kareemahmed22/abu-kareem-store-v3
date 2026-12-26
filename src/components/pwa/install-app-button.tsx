@@ -41,7 +41,7 @@ export function InstallAppButton({ className }: { className?: string }) {
     );
     let dismissed = false;
     try {
-      dismissed = window.localStorage.getItem(INSTALL_DISMISSED_KEY) === "1";
+      dismissed = false;
     } catch {
       dismissed = false;
     }
