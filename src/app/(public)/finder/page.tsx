@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "اعثر على الجهاز المناسب",
   description:
     "جاوب 4 أسئلة بسيطة عن احتياجك وميزانيتك، ومحل أبو كريم يرشّح لك الرسيفر أو الشاشة أو الطبق المناسب ليك.",
+  alternates: { canonical: "/finder" },
 };
 
 export default async function FinderPage() {

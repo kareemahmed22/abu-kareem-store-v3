@@ -11,8 +11,10 @@ import { ServiceList } from "@/features/services/components/service-card";
 import { pricingNote } from "@/features/services/services";
 
 export const metadata: Metadata = {
-  title: "الخدمات",
-  description: "تركيب أطباق وضبط إشارة وصيانة وتحديث رسيفر من محل أبو كريم، وفني ييجي لحد عندك.",
+  title: "تركيب دش وضبط إشارة وصيانة رسيفر",
+  description:
+    "خدمات محل أبو كريم في قهبونة ومركز الحسينية: تركيب أطباق الدش، ضبط الإشارة، صيانة وتحديث الرسيفرات، وفني ييجي لحد عندك.",
+  alternates: { canonical: "/services" },
 };
 
 export default function ServicesPage() {

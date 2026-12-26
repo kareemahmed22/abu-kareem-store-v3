@@ -11,8 +11,10 @@ import { contactDefaults } from "@/features/contact/schema";
 import { formatShopPhone, shopPhoneHref, shopWhatsappHref } from "@/lib/whatsapp";
 
 export const metadata: Metadata = {
-  title: "كلمنا",
-  description: "كلّم محل أبو كريم واتساب أو تليفون، أو ابعت طلب خدمة من النموذج.",
+  title: "كلمنا — العنوان والتليفون",
+  description:
+    "محل أبو كريم للدش والرسيفرات: قهبونة، مركز الحسينية، محافظة الشرقية. كلمنا واتساب أو تليفون على 01148054555 أو ابعت طلب خدمة.",
+  alternates: { canonical: "/contact" },
 };
 
 export default async function ContactPage({ searchParams }: PageProps<"/contact">) {

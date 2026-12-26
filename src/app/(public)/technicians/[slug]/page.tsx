@@ -13,7 +13,15 @@ import { getTechnicianBySlug } from "@/features/technicians/data";
 
 export async function generateMetadata({ params }: PageProps<"/technicians/[slug]">): Promise<Metadata> {
   const technician = await getTechnicianBySlug((await params).slug);
-  return technician ? { title: technician.name, description: technician.description ?? undefined } : { title: "الفني ده مش موجود" };
+  return technician
+    ? {
+        title: `${technician.name} — فني في محل أبو كريم`,
+        description:
+          technician.description ??
+          `${technician.name}، فني تركيب وصيانة دش في محل أبو كريم بالحسينية، الشرقية.`,
+        alternates: { canonical: `/technicians/${technician.slug}` },
+      }
+    : { title: "الفني ده مش موجود", robots: { index: false, follow: false } };
 }
 
 export default async function TechnicianPage({ params }: PageProps<"/technicians/[slug]">) {

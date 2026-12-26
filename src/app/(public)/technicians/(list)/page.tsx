@@ -12,9 +12,14 @@ import { getTechnicians } from "@/features/technicians/data";
 import { shopWhatsappHref } from "@/lib/whatsapp";
 import { formatNumber } from "@/lib/utils/format";
 
-const description = "تعرّف على فنيين محل أبو كريم وتخصصاتهم والمناطق اللي بيخدموها.";
+const description =
+  "فنيين تركيب وصيانة الدش والرسيفرات في محل أبو كريم بالحسينية، الشرقية: تخصصاتهم والمناطق اللي بيخدموها وأرقام التواصل.";
 
-export const metadata: Metadata = { title: "الفنيين", description };
+export const metadata: Metadata = {
+  title: "فنيين تركيب وصيانة الدش",
+  description,
+  alternates: { canonical: "/technicians" },
+};
 
 export default async function TechniciansPage() {
   const technicians = await getTechnicians();

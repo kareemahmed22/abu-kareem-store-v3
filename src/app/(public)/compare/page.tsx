@@ -9,6 +9,7 @@ import { getProducts } from "@/features/products/data";
 export const metadata: Metadata = {
   title: "مقارنة المنتجات",
   description: "حط أجهزة محل أبو كريم جنب بعض وقارن السعر والمواصفات والمميزات والعيوب.",
+  alternates: { canonical: "/compare" },
 };
 
 export default async function ComparePage() {

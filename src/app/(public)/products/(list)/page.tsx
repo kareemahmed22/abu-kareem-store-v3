@@ -11,8 +11,10 @@ import { getProducts } from "@/features/products/data";
 import { parseProductQuery } from "@/features/products/query";
 
 export const metadata: Metadata = {
-  title: "المنتجات",
-  description: "رسيفرات وشاشات وأطباق وريموتات وإكسسوارات من محل أبو كريم، اطلب على واتساب.",
+  title: "رسيفرات وشاشات وأطباق دش",
+  description:
+    "منتجات محل أبو كريم في الحسينية، الشرقية: رسيفرات HD و4K، شاشات، أطباق دش وعدسات وريموتات وإكسسوارات. شوف المتاح واطلب على واتساب.",
+  alternates: { canonical: "/products" },
 };
 
 export default async function ProductsPage({ searchParams }: PageProps<"/products">) {

@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 export const metadata: Metadata = {
   title: "سياسة الخصوصية",
   description: "إزاي محل أبو كريم بيستخدم بياناتك لما تسجل أو تتصفح الموقع.",
+  alternates: { canonical: "/privacy" },
 };
 
 const sections = [

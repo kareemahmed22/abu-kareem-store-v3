@@ -38,8 +38,13 @@ export const metadata: Metadata = {
     description: siteConfig.description,
     images: ["/images/abu-kareem-banner.jpg"],
   },
-  // Keep the unfinished site out of search engines. Enable indexing at launch.
-  robots: { index: false, follow: false },
+  // Public pages are indexable; (auth) layout opts its pages out, and
+  // robots.ts keeps crawlers away from admin/account/auth paths.
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+  },
 };
 
 export const viewport: Viewport = {

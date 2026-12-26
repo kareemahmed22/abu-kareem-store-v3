@@ -15,6 +15,7 @@ import {
 } from "@/features/home/home-experience";
 import { ServicesTicker } from "@/features/home/services-ticker";
 import { getProducts } from "@/features/products/data";
+import { localBusinessJsonLd } from "@/lib/seo";
 import { shopWhatsappHref } from "@/lib/whatsapp";
 
 /**
@@ -36,6 +37,10 @@ export default async function HomePage() {
 
   return (
     <PageMain>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd()) }}
+      />
       <PortalHero />
       <ServicesTicker />
       <ExperienceBento />

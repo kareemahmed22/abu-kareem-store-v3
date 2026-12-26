@@ -24,7 +24,11 @@ export async function generateMetadata({
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
 
-  return { title: product.name, description: product.description ?? undefined };
+  return {
+    title: product.name,
+    description: product.description ?? `${product.name} من محل أبو كريم في الحسينية، الشرقية. اسأل عن السعر واطلب على واتساب.`,
+    alternates: { canonical: `/products/${product.slug}` },
+  };
 }
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
