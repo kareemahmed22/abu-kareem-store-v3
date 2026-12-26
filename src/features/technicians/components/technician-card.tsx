@@ -24,7 +24,7 @@ export function TechnicianCard({
           <Heading className="text-lg font-black break-words">{technician.name}</Heading>
           <p className="flex items-center gap-1 text-sm font-bold text-primary">
             <BadgeCheck aria-hidden="true" className="size-4" />
-            فني أبو كريم
+            فني في محل أبو كريم
           </p>
         </div>
       </div>

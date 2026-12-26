@@ -12,7 +12,7 @@ import { getTechnicians } from "@/features/technicians/data";
 import { shopWhatsappHref } from "@/lib/whatsapp";
 import { formatNumber } from "@/lib/utils/format";
 
-const description = "تعرّف على فنيين أبو كريم وتخصصاتهم والمناطق اللي بيخدموها.";
+const description = "تعرّف على فنيين محل أبو كريم وتخصصاتهم والمناطق اللي بيخدموها.";
 
 export const metadata: Metadata = { title: "الفنيين", description };
 
