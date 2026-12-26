@@ -8,15 +8,13 @@ import { PasswordInput } from "./password-input";
 import { Label } from "@/components/ui/label";
 
 export function ResetPasswordForm() {
-  const supabase = useMemo(
-    () =>
-      createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
-        { auth: { detectSessionInUrl: true, persistSession: false } },
-      ),
-    [],
-  );
+  const supabase = useMemo(() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    // Without configuration the page still renders; the form stays unready.
+    if (!url || !key) return null;
+    return createClient(url, key, { auth: { detectSessionInUrl: true, persistSession: false } });
+  }, []);
   const [ready, setReady] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -25,6 +23,7 @@ export function ResetPasswordForm() {
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
+    if (!supabase) return;
     let cancelled = false;
     supabase.auth.getSession().then(({ data }) => {
       if (!cancelled) setReady(Boolean(data.session));
@@ -50,6 +49,7 @@ export function ResetPasswordForm() {
       return;
     }
     setPending(true);
+    if (!supabase) return;
     const { error } = await supabase.auth.updateUser({ password });
     setPending(false);
     if (error) {

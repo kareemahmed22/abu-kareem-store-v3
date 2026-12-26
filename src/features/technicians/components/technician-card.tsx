@@ -19,7 +19,7 @@ export function TechnicianCard({
   return (
     <Card className="flex h-full flex-col gap-4 overflow-hidden p-6 transition-all hover:-translate-y-1 hover:shadow-raised">
       <div className="flex items-center gap-4">
-        <TechnicianAvatar name={technician.name} />
+        <TechnicianAvatar name={technician.name} photoUrl={technician.photoUrl} />
         <div>
           <Heading className="text-lg font-black break-words">{technician.name}</Heading>
           <p className="flex items-center gap-1 text-sm font-bold text-primary">

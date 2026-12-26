@@ -15,6 +15,7 @@ const technician: Technician = {
   description: "فني استقبال",
   specialties: ["استقبال القنوات", "صيانة الدش"],
   serviceAreas: ["القاهرة"],
+  photoUrl: null,
 };
 
 describe("TechnicianContact", () => {
@@ -58,6 +59,14 @@ describe("TechnicianCard", () => {
   it("shows a placeholder avatar (the initial) rather than a broken image", () => {
     const html = renderToStaticMarkup(<TechnicianCard technician={technician} />);
     expect(html).not.toContain("<img");
+  });
+
+  it("shows the photo when there is one", () => {
+    const html = renderToStaticMarkup(
+      <TechnicianCard technician={{ ...technician, photoUrl: "https://storage.test/photo.jpg?token=x" }} />,
+    );
+    expect(html).toContain("<img");
+    expect(html).toContain("صورة أحمد علي");
   });
 
   it("does not leak admin-only fields", () => {

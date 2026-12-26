@@ -70,13 +70,17 @@ describe("server surface", () => {
     const source = readFileSync(join(root, "features", "admin-technicians", "actions.ts"), "utf8");
     expect(source).not.toMatch(/export\s+(const|let|default)/);
     expect([...source.matchAll(/export\s+(?:async\s+)?function\s+(\w+)/g)].map((match) => match[1]).sort()).toEqual([
+      "abandonTechnicianPhotoUpload",
       "createTechnician",
       "deleteTechnician",
+      "deleteTechnicianPhoto",
+      "finalizeTechnicianPhotoUpload",
+      "requestTechnicianPhotoUpload",
       "updateTechnician",
     ]);
     expect(source).toMatch(/await requirePermission\("technicians:manage", "\/admin"\)/);
     const bodies = source.split(/export\s+async\s+function\s+/).slice(1);
-    expect(bodies).toHaveLength(3);
+    expect(bodies).toHaveLength(7);
     for (const body of bodies) {
       const firstAwait = body.slice(body.indexOf("{")).match(/await\s+(\w+)\(/);
       expect(firstAwait?.[1]).toBe("adminClient");
@@ -119,7 +123,10 @@ describe("server surface", () => {
 
   it("makes every protected page call requirePermission itself", () => {
     const pages = files(join(root, "app", "(auth)")).filter((path) => path.endsWith("page.tsx"));
-    const protectedPages = pages.filter((path) => !path.includes(`${join("(auth)", "login")}`));
+    // Login and reset-password are public by design; everything else is protected.
+    const protectedPages = pages.filter(
+      (path) => !path.includes(join("(auth)", "login")) && !path.includes(join("(auth)", "reset-password")),
+    );
     expect(protectedPages.map(rel).sort()).toEqual([
       "src/app/(auth)/account/page.tsx",
       "src/app/(auth)/admin/accounts/page.tsx",

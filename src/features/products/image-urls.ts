@@ -12,16 +12,18 @@ type Db = Awaited<ReturnType<typeof createClient>>;
  * A path that cannot be signed is simply left out, so a broken or missing file
  * never takes a page down.
  */
-export async function signImagePaths(supabase: Db, paths: readonly string[]) {
+export async function signImagePaths(
+  supabase: Db,
+  paths: readonly string[],
+  bucket: string = PRODUCT_IMAGES_BUCKET,
+) {
   const urls = new Map<string, string>();
   const unique = [...new Set(paths)];
   if (unique.length === 0) return urls;
 
-  const { data, error } = await supabase.storage
-    .from(PRODUCT_IMAGES_BUCKET)
-    .createSignedUrls(unique, SIGNED_URL_SECONDS);
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrls(unique, SIGNED_URL_SECONDS);
   if (error || !data) {
-    console.error("[product-images] Could not sign image URLs", { message: error?.message });
+    console.error(`[${bucket}] Could not sign image URLs`, { message: error?.message });
     return urls;
   }
   for (const item of data) {

@@ -8,10 +8,13 @@ export type Technician = {
   description: string | null;
   specialties: readonly string[];
   serviceAreas: readonly string[];
+  /** Short-lived signed URL of the photo, or null: the letter avatar shows. */
+  photoUrl: string | null;
 };
 
 /** The columns the directory reads. Never `select("*")`: new columns stay private by default. */
-export const technicianColumns = "id, slug, name, phone, whatsapp, description, specialties, service_areas";
+export const technicianColumns =
+  "id, slug, name, phone, whatsapp, description, specialties, service_areas, photo_path";
 
 export type TechnicianRow = {
   id: string;
@@ -22,9 +25,10 @@ export type TechnicianRow = {
   description: string | null;
   specialties: string[];
   service_areas: string[];
+  photo_path: string | null;
 };
 
-export function toTechnician(row: TechnicianRow): Technician {
+export function toTechnician(row: TechnicianRow, photoUrl: string | null = null): Technician {
   return {
     id: row.id,
     slug: row.slug,
@@ -34,5 +38,6 @@ export function toTechnician(row: TechnicianRow): Technician {
     description: row.description,
     specialties: row.specialties,
     serviceAreas: row.service_areas,
+    photoUrl,
   };
 }

@@ -38,6 +38,7 @@ const row = {
   description: null,
   specialties: ["a"],
   service_areas: ["b"],
+  photo_path: null,
 };
 
 beforeEach(() => {
@@ -63,7 +64,7 @@ describe("getTechnicians", () => {
 
   it("maps rows to the public shape", async () => {
     await expect(getTechnicians()).resolves.toEqual([
-      { id: "id-1", slug: "ahmed", name: "أحمد", phone: "01012345678", whatsapp: null, description: null, specialties: ["a"], serviceAreas: ["b"] },
+      { id: "id-1", slug: "ahmed", name: "أحمد", phone: "01012345678", whatsapp: null, description: null, specialties: ["a"], serviceAreas: ["b"], photoUrl: null },
     ]);
   });
 

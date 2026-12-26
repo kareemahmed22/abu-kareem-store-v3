@@ -120,6 +120,7 @@ export type Database = {
           is_active: boolean;
           is_published: boolean;
           sort_order: number;
+          photo_path: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -146,6 +147,7 @@ export type Database = {
           is_active?: boolean;
           is_published?: boolean;
           sort_order?: number;
+          photo_path?: string | null;
         };
         Relationships: [];
       };

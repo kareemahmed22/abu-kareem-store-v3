@@ -12,6 +12,8 @@ import type { Database } from "@/lib/supabase/database.types";
 const dir = join(process.cwd(), "supabase", "migrations");
 const file = readdirSync(dir).find((name) => name.endsWith("_technicians.sql"));
 const sql = readFileSync(join(dir, file ?? "missing"), "utf8");
+const photoFile = readdirSync(dir).find((name) => name.endsWith("_technician_photo.sql"));
+const photoSql = photoFile ? readFileSync(join(dir, photoFile), "utf8") : "";
 
 type Row = Database["public"]["Tables"]["technicians"]["Row"];
 type Insert = Database["public"]["Tables"]["technicians"]["Insert"];
@@ -20,17 +22,18 @@ function sqlColumns() {
   const start = sql.indexOf("create table public.technicians (");
   expect(start).toBeGreaterThanOrEqual(0);
   const body = sql.slice(start, sql.indexOf("\n);", start));
-  return [...body.matchAll(/^ {2}([a-z_]+)\s/gm)]
+  const columns = [...body.matchAll(/^ {2}([a-z_]+)\s/gm)]
     .map((match) => match[1] ?? "")
-    .filter((name) => name !== "constraint")
-    .sort();
+    .filter((name) => name !== "constraint");
+  if (photoSql.includes("add column photo_path")) columns.push("photo_path");
+  return columns.sort();
 }
 
 describe("technicians migration and TypeScript types", () => {
   it("has a Row type with exactly the table's columns", () => {
     const row: Row = {
       id: "", name: "", slug: "", phone: "", whatsapp: null, description: null, specialties: [],
-      service_areas: [], is_active: true, is_published: false, sort_order: 0, created_at: "", updated_at: "",
+      service_areas: [], is_active: true, is_published: false, sort_order: 0, photo_path: null, created_at: "", updated_at: "",
     };
     expect(Object.keys(row).sort()).toEqual(sqlColumns());
   });
@@ -44,7 +47,9 @@ describe("technicians migration and TypeScript types", () => {
       is_active: true, is_published: false, sort_order: 0,
     };
     expect(list(grant?.[1])).toEqual(Object.keys(insert).sort());
+    // Update may also set photo_path, granted separately by the photo migration.
     expect(list(grant?.[2])).toEqual(Object.keys(insert).sort());
+    expect(photoSql).toMatch(/grant update \(photo_path\) on table public\.technicians to authenticated/);
     expect(list(grant?.[1])).not.toEqual(expect.arrayContaining(["id"]));
   });
 
