@@ -20,8 +20,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <SiteHeader />
       <div className="flex flex-1 flex-col">{children}</div>
       <SiteFooter />
-      {/* Room for the fixed mobile bar so it never covers footer content. */}
-      <div aria-hidden="true" className="h-24 md:hidden" />
       <CompareBar />
       <MobileActionBar />
     </div>

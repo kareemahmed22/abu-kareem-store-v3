@@ -31,7 +31,7 @@ export default async function ContactPage({ searchParams }: PageProps<"/contact"
         title="كلمنا وهنرد عليك"
         description="اسأل عن منتج أو اطلب خدمة على واتساب، أو املا النموذج وهيوصلك رسالة جاهزة تبعتها للمحل."
       />
-      <Container className="grid items-start gap-8 py-12 lg:grid-cols-[1fr_1.4fr]">
+      <Container className="grid items-start gap-6 py-8 sm:py-12 lg:grid-cols-[1fr_1.4fr]">
         <section aria-labelledby="details-title" className="flex flex-col gap-4">
           <h2 id="details-title" className="text-section">
             بياناتنا

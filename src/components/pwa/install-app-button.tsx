@@ -110,9 +110,9 @@ export function InstallAppButton({ className }: { className?: string }) {
           type="button"
           onClick={mode === "native" ? install : () => setShowSteps((open) => !open)}
           aria-expanded={mode === "instructions" ? showSteps : undefined}
-          className="btn-shine inline-flex min-h-11 items-center gap-2 rounded-full border border-signal/50 bg-signal/10 px-5 font-extrabold text-signal transition-transform hover:bg-signal/20 active:scale-95"
+          className="btn-shine inline-flex min-h-11 items-center gap-1.5 rounded-full border border-signal/50 bg-signal/10 px-4 text-sm font-extrabold text-signal transition-transform hover:bg-signal/20 active:scale-95"
         >
-          <Download aria-hidden="true" className="size-5" />
+          <Download aria-hidden="true" className="size-4" />
           ثبّت التطبيق
         </button>
         <button

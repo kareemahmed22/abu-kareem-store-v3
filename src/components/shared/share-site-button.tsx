@@ -65,7 +65,7 @@ export function ShareSiteButton({ className }: { className?: string }) {
   }
 
   const pill =
-    "btn-shine inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-black transition-transform active:scale-95 sm:px-5";
+    "btn-shine inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-black transition-transform active:scale-95 sm:px-4";
 
   return (
     <span className={cn("inline-flex flex-wrap items-center gap-2", className)}>

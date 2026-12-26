@@ -42,8 +42,8 @@ export default function PrivacyPage() {
         title="سياسة الخصوصية"
         description="صفحة بسيطة بتشرح إيه اللي بنجمعه وليه، من غير كلام معقد."
       />
-      <Container className="py-12">
-        <Card className="mx-auto flex max-w-3xl flex-col gap-8 p-6 sm:p-10">
+      <Container className="py-8 sm:py-12">
+        <Card className="mx-auto flex max-w-3xl flex-col gap-6 p-5 sm:p-10">
           {sections.map(({ title, body }) => (
             <section key={title}>
               <h2 className="mb-2 text-xl font-black">{title}</h2>

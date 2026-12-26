@@ -17,8 +17,8 @@ export function SiteHeader() {
   const displayPhone = formatShopPhone();
 
   return (
-    <header className="sticky top-2 z-40 px-3 text-foreground sm:top-3 sm:px-6">
-      <Container className="header-glow card-glass flex h-16 items-center gap-1.5 rounded-full border border-white/10 bg-background/75 px-3 shadow-raised backdrop-blur-xl sm:h-[4.5rem] sm:gap-2 sm:px-5">
+    <header className="sticky top-2 z-40 px-2.5 text-foreground sm:top-3 sm:px-6">
+      <Container className="header-glow card-glass flex h-14 items-center gap-1 rounded-full border border-white/10 bg-background/75 px-2.5 shadow-raised backdrop-blur-xl sm:h-16 sm:gap-2 sm:px-5">
         <MobileNavigation />
         <BrandMark />
         <nav aria-label="القائمة الرئيسية" className="ms-2 hidden lg:block xl:ms-4">

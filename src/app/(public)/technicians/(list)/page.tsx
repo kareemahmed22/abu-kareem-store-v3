@@ -28,7 +28,7 @@ export default async function TechniciansPage() {
   return (
     <PageMain>
       <PageHeader eyebrow="فريق أبو كريم" title="الفنيين" description={description} />
-      <Container className="flex flex-col gap-6 py-12">
+      <Container className="flex flex-col gap-5 py-8 sm:py-12">
         {technicians.length > 0 ? (
           <>
             <p role="status" className="text-sm text-muted-foreground">

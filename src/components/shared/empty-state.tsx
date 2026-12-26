@@ -17,7 +17,7 @@ export function EmptyState({
   children,
 }: EmptyStateProps) {
   return (
-    <div className="bg-stars flex flex-col items-center gap-3 rounded-3xl border border-dashed border-input bg-card px-6 py-14 text-center shadow-card">
+    <div className="bg-stars flex flex-col items-center gap-3 rounded-3xl border border-dashed border-input bg-card px-5 py-10 sm:py-14 text-center shadow-card">
       <span className="flex size-16 items-center justify-center rounded-full bg-signal-soft text-primary">
         <Icon aria-hidden="true" className="size-8" />
       </span>

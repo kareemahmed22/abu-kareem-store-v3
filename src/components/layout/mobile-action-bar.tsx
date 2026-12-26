@@ -19,7 +19,7 @@ export function MobileActionBar() {
   return (
     <nav
       aria-label="تواصل سريع"
-      className="animate-bar-in card-glass fixed inset-x-4 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-3 gap-1 rounded-full border border-white/15 bg-background/80 p-1 text-foreground shadow-raised backdrop-blur-xl md:hidden"
+      className="animate-bar-in card-glass fixed inset-x-3 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-3 gap-1 rounded-full border border-white/15 bg-background/80 p-1 text-foreground shadow-raised backdrop-blur-xl md:hidden"
     >
       <Link
         href="/products"
@@ -43,7 +43,7 @@ export function MobileActionBar() {
           href={chat}
           target="_blank"
           rel="noreferrer"
-          className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-full bg-whatsapp text-xs font-extrabold text-whatsapp-foreground"
+          className="flex min-h-11 flex-col items-center justify-center gap-0 rounded-full bg-whatsapp text-[11px] font-extrabold text-whatsapp-foreground"
         >
           <MessageCircle aria-hidden="true" className="size-[18px]" />
           واتساب

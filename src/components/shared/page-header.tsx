@@ -17,14 +17,14 @@ export function PageHeader({
       <div aria-hidden="true" className="animate-orbit pointer-events-none absolute -top-24 -end-24 size-72 rounded-full border border-dashed border-cyan-300/25" />
       <div aria-hidden="true" className="animate-orbit-reverse pointer-events-none absolute -bottom-32 -start-16 size-80 rounded-full border border-violet/15" />
       <div aria-hidden="true" className="animate-aurora pointer-events-none absolute -top-20 start-1/3 size-64 rounded-full bg-violet/15 blur-3xl" />
-      <Container className="animate-rise relative py-12 sm:py-16">
+      <Container className="animate-rise relative py-8 sm:py-14">
         {eyebrow && (
-          <p className="card-glass mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 px-3.5 py-1.5 text-sm font-extrabold text-cyan-200">
+          <p className="card-glass mb-2.5 inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[13px] font-extrabold text-cyan-200">
             {eyebrow}
           </p>
         )}
         <h1 className="text-title text-signal-gradient">{title}</h1>
-        <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{description}</p>
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed sm:mt-3 sm:text-lg text-muted-foreground">{description}</p>
       </Container>
     </div>
   );

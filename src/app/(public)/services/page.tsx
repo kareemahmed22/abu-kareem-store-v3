@@ -25,7 +25,7 @@ export default function ServicesPage() {
         title="خدماتنا"
         description="تركيب أطباق وضبط إشارة وصيانة وتحديث رسيفر، وفني ييجي لحد عندك."
       />
-      <Container className="flex flex-col gap-8 py-12">
+      <Container className="flex flex-col gap-6 py-8 sm:py-12">
         <ServiceList headingLevel="h2" />
         <Card className="theme-dark bg-signal-arcs flex flex-col items-start justify-between gap-4 p-6 text-foreground sm:p-8 md:flex-row md:items-center">
           <div>
