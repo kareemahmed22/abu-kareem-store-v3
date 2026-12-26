@@ -6,6 +6,7 @@ import { PageMain } from "@/components/layout/page-main";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card } from "@/components/ui/card";
 import { destinationAfterLogin } from "@/features/auth/access";
+import { GoogleLoginButton } from "@/features/auth/google-login-button";
 import { LoginForm } from "@/features/auth/login-form";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { loginMessages, reasonMessage } from "@/features/auth/messages";
@@ -33,7 +34,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <PageMain>
-      <PageHeader title="تسجيل الدخول" description="الدخول لحسابات العاملين في المحل." />
+      <PageHeader
+        title="تسجيل الدخول"
+        description="سجّل بجوجل في ثانية، أو ادخل بالإيميل وكلمة المرور."
+      />
       <Container className="py-10 sm:py-14">
         <Card className="mx-auto flex max-w-md flex-col gap-4 p-6">
           {notice && (
@@ -41,6 +45,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               {notice}
             </p>
           )}
+          <GoogleLoginButton
+            next={typeof next === "string" ? next : undefined}
+            disabled={state.status === "unconfigured"}
+          />
+          <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
+            <span className="h-px flex-1 bg-border" />
+            أو بالإيميل وكلمة المرور
+            <span className="h-px flex-1 bg-border" />
+          </div>
           <LoginForm
             next={typeof next === "string" ? next : undefined}
             disabled={state.status === "unconfigured"}

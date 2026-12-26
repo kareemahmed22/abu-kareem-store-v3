@@ -107,18 +107,14 @@ export function LoginForm({ next, disabled }: { next?: string; disabled?: boolea
             }}
           />
         </div>
-      ) : (
-        <p role="alert" className="font-bold text-destructive">
-          {loginMessages.captchaUnconfigured}
-        </p>
-      )}
+      ) : null}
       {needsCaptcha && (
         <p className="text-sm text-muted-foreground">أكمل التحقق الأمني لتفعيل زر الدخول.</p>
       )}
       <p role="alert" className="font-bold text-destructive empty:hidden">
         {captchaIssue ?? state.error}
       </p>
-      <Button type="submit" size="lg" disabled={disabled || pending || !token}>
+      <Button type="submit" size="lg" disabled={disabled || pending || needsCaptcha}>
         {pending ? "جارٍ الدخول…" : "تسجيل الدخول"}
       </Button>
     </form>

@@ -4,14 +4,20 @@ import Link from "next/link";
 import { PageMain } from "@/components/layout/page-main";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
+import { loadOwnerDashboard } from "@/features/admin-stats/service";
+import { StatsDashboard } from "@/features/admin-stats/stats-dashboard";
 import { hasPermission } from "@/features/auth/roles";
 import { requirePermission } from "@/features/auth/session";
 import { UserSummary } from "@/features/auth/user-summary";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "منطقة الإدارة" };
 
 export default async function AdminPage() {
   const user = await requirePermission("admin:access", "/admin");
+  // Statistics are the owner's alone (the RPCs refuse everyone else too).
+  const isOwner = hasPermission(user, "accounts:manage");
+  const dashboard = isOwner ? await loadOwnerDashboard(await createClient()) : null;
 
   return (
     <PageMain>
@@ -23,12 +29,13 @@ export default async function AdminPage() {
         <Button asChild size="lg" variant="secondary">
           <Link href="/admin/technicians">إدارة الفنيين</Link>
         </Button>
-        {hasPermission(user, "accounts:manage") && (
+        {isOwner && (
           <Button asChild size="lg" variant="outline">
             <Link href="/admin/accounts">الحسابات والصلاحيات</Link>
           </Button>
         )}
       </UserSummary>
+      {isOwner && <StatsDashboard dashboard={dashboard} />}
     </PageMain>
   );
 }

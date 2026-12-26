@@ -14,6 +14,7 @@ export const loginMessages = {
   captchaWidgetError: "تعذر إكمال التحقق الأمني. أعد المحاولة، أو أعد تحميل الصفحة.",
   captchaUnconfigured: "التحقق الأمني غير مُهيّأ في الموقع. تواصل مع مدير الموقع.",
   unknown: "تعذر تسجيل الدخول. حاول مرة أخرى.",
+  googleFailed: "تعذر بدء الدخول بجوجل. حاول مرة أخرى، أو ادخل بالإيميل وكلمة المرور.",
 } as const;
 
 /** Messages for the `reason` query parameter of `/login`. */
@@ -23,6 +24,7 @@ const reasonMessages: Record<string, string> = {
   "no-profile": loginMessages.noProfile,
   unavailable: loginMessages.unavailable,
   "signed-out": "تم تسجيل الخروج.",
+  "oauth-error": "تعذر إكمال الدخول بجوجل. حاول مرة أخرى.",
 };
 
 export function reasonMessage(reason: unknown) {

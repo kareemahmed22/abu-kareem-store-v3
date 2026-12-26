@@ -1,5 +1,5 @@
 /** Where in the sign-in flow a failure happened. */
-export type LoginStage = "captcha" | "sign_in" | "profile" | "access" | "exception";
+export type LoginStage = "captcha" | "sign_in" | "oauth" | "profile" | "access" | "exception";
 
 type Details = { code?: unknown; status?: unknown; name?: unknown; reason?: unknown };
 

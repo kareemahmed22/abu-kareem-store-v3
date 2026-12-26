@@ -27,16 +27,17 @@ export async function signIn(_previous: LoginState, formData: FormData): Promise
   }
   if (!isSupabaseConfigured()) return { email, error: loginMessages.unconfigured };
 
-  // Supabase enforces hCaptcha, so a sign-in without a token cannot succeed. The
-  // token is checked here as well as in the form, and is passed on, never logged.
-  if (!getHcaptchaSiteKey()) {
-    logLoginFailure("captcha", { reason: "unconfigured" });
-    return { email, error: loginMessages.captchaUnconfigured };
-  }
-  const captcha = captchaTokenSchema.safeParse(formData.get("captchaToken"));
-  if (!captcha.success) {
-    logLoginFailure("captcha", { reason: "missing" });
-    return { email, error: loginMessages.captchaRequired };
+  // hCaptcha is enforced only when a site key is configured (the shop owner
+  // turned captcha protection off in Supabase). With a key, the token is
+  // checked here as well as in the form, and is passed on, never logged.
+  let captchaToken: string | undefined;
+  if (getHcaptchaSiteKey()) {
+    const captcha = captchaTokenSchema.safeParse(formData.get("captchaToken"));
+    if (!captcha.success) {
+      logLoginFailure("captcha", { reason: "missing" });
+      return { email, error: loginMessages.captchaRequired };
+    }
+    captchaToken = captcha.data;
   }
 
   let destination: string;
@@ -44,7 +45,7 @@ export async function signIn(_previous: LoginState, formData: FormData): Promise
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signInWithPassword({
       ...input.data,
-      options: { captchaToken: captcha.data },
+      options: captchaToken ? { captchaToken } : undefined,
     });
     if (error) {
       logLoginFailure("sign_in", error);
