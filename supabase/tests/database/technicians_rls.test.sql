@@ -34,8 +34,8 @@ select ok((select relrowsecurity from pg_class where oid = 'public.technicians':
   'RLS is enabled on technicians');
 select is((select count(*)::int from public.technicians where slug not like 'pgtap-%'),
   0, 'the migration adds no sample technicians');
-select ok(has_table_privilege('anon', 'public.technicians', 'select'),
-  'anon: may read the table (RLS picks the rows)');
+select ok(has_any_column_privilege('anon', 'public.technicians', 'select'),
+  'anon: may read the public columns (RLS picks the rows; profile_id stays private)');
 select ok(not has_table_privilege('anon', 'public.technicians', 'insert, update, delete'),
   'anon: no writes');
 select ok(not has_table_privilege('authenticated', 'public.technicians', 'truncate, references, trigger'),
@@ -45,8 +45,8 @@ select ok(not (
   or has_column_privilege('authenticated', 'public.technicians', 'created_at', 'insert, update')
   or has_column_privilege('authenticated', 'public.technicians', 'updated_at', 'insert, update')),
   'authenticated: id and timestamps are server-controlled');
-select is((select count(*)::int from pg_policies where tablename = 'technicians'), 2,
-  'exactly two policies exist');
+select is((select count(*)::int from pg_policies where tablename = 'technicians'), 4,
+  'exactly four policies exist (public, admin, technician self read, technician self update)');
 select is((select is_published from public.technicians where slug = 'pgtap-published'), true,
   'a published fixture exists');
 

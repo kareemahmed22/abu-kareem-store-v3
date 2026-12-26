@@ -36,6 +36,14 @@ describe("role permissions", () => {
     }
   });
 
+  it("lets only an active technician open the technician self page", () => {
+    expect(hasPermission(user("technician"), "technician:self")).toBe(true);
+    expect(hasPermission(user("technician", false), "technician:self")).toBe(false);
+    for (const role of ["owner", "admin", "staff", "customer"] as const) {
+      expect(hasPermission(user(role), "technician:self")).toBe(false);
+    }
+  });
+
   it("lets every active role view its account", () => {
     for (const role of userRoles) expect(hasPermission(user(role), "account:view")).toBe(true);
   });

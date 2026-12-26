@@ -96,7 +96,7 @@ select throws_ok(
 select throws_ok(
   $$ select * from public.set_account_access(
        '00000000-0000-4000-8000-0000000000c2', 'staff', true) $$,
-  '42501', 'role_not_manageable', 'only admin/customer are manageable');
+  '42501', 'role_not_manageable', 'staff is not manageable from the app');
 select throws_ok(
   $$ select * from public.set_account_access(
        '00000000-0000-4000-8000-0000000000ff', 'admin', true) $$,

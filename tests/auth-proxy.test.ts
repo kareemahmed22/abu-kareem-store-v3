@@ -45,6 +45,16 @@ describe("session proxy", () => {
     expect(new URL(response.headers.get("location")!).searchParams.get("next")).toBe("/admin");
   });
 
+  it("redirects visitors from /technician to login with next, but not the public directory", async () => {
+    configure();
+    claims.mockResolvedValue({ data: null, error: new Error("no session") });
+    const response = await updateSession(request("/technician"));
+    expect(response.status).toBe(307);
+    expect(new URL(response.headers.get("location")!).searchParams.get("next")).toBe("/technician");
+    expect((await updateSession(request("/technicians"))).status).toBe(200);
+    expect((await updateSession(request("/technicians/ahmed"))).status).toBe(200);
+  });
+
   it("marks an expired session", async () => {
     configure();
     claims.mockResolvedValue({ data: null, error: new Error("expired") });

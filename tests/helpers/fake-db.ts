@@ -154,6 +154,18 @@ export function makeFakeDb(options: FakeOptions = {}) {
         tickets.push(path);
         return { data: { signedUrl: `https://storage.test/upload/${path}?token=t`, path, token: "ticket-token" }, error: null };
       },
+      createSignedUrls: async (paths: string[]) => {
+        calls.push(`storage.signUrls ${bucket}`);
+        if (options.failSign) return { data: null, error: { message: "sign failed" } };
+        return {
+          data: paths.map((path) => ({
+            path,
+            signedUrl: stored.has(path) ? `https://storage.test/${bucket}/${path}` : null,
+            error: stored.has(path) ? null : "Object not found",
+          })),
+          error: null,
+        };
+      },
       info: async (path: string) => {
         calls.push("storage.info");
         const found = stored.get(path);

@@ -5,6 +5,18 @@
 import type { UserRole } from "@/features/auth/roles";
 import type { ProductAvailability } from "@/features/products/types";
 
+/** What every owner account RPC returns, linked technician record included. */
+type AccountFunctionReturns = {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  role: UserRole;
+  is_active: boolean;
+  created_at: string;
+  technician_id: string | null;
+  technician_name: string | null;
+}[];
+
 export type Database = {
   public: {
     Tables: {
@@ -121,6 +133,8 @@ export type Database = {
           is_published: boolean;
           sort_order: number;
           photo_path: string | null;
+          /** The login account linked by the owner, or null. Written only by the owner RPCs. */
+          profile_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -149,7 +163,15 @@ export type Database = {
           sort_order?: number;
           photo_path?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "technicians_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       profiles: {
         Row: {
@@ -183,36 +205,19 @@ export type Database = {
     Functions: {
       list_accounts: {
         Args: Record<never, never>;
-        Returns: {
-          id: string;
-          email: string | null;
-          full_name: string | null;
-          role: UserRole;
-          is_active: boolean;
-          created_at: string;
-        }[];
+        Returns: AccountFunctionReturns;
       };
       grant_admin_by_email: {
         Args: { target_email: string };
-        Returns: {
-          id: string;
-          email: string | null;
-          full_name: string | null;
-          role: UserRole;
-          is_active: boolean;
-          created_at: string;
-        }[];
+        Returns: AccountFunctionReturns;
+      };
+      grant_technician_by_email: {
+        Args: { target_email: string; target_technician_id: string };
+        Returns: AccountFunctionReturns;
       };
       set_account_access: {
         Args: { target_id: string; new_role: UserRole; new_is_active: boolean };
-        Returns: {
-          id: string;
-          email: string | null;
-          full_name: string | null;
-          role: UserRole;
-          is_active: boolean;
-          created_at: string;
-        }[];
+        Returns: AccountFunctionReturns;
       };
       owner_stats: {
         Args: Record<never, never>;

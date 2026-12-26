@@ -29,6 +29,7 @@ describe("server surface", () => {
       "src/features/admin-products/actions.ts",
       "src/features/admin-technicians/actions.ts",
       "src/features/auth/actions.ts",
+      "src/features/technician-self/actions.ts",
     ]);
 
     const exportsOf = (file: string) => {
@@ -55,11 +56,12 @@ describe("server surface", () => {
     expect(source).not.toMatch(/export\s+(const|let|default)/);
     expect([...source.matchAll(/export\s+(?:async\s+)?function\s+(\w+)/g)].map((match) => match[1]).sort()).toEqual([
       "grantAdmin",
+      "grantTechnician",
       "updateAccountAccess",
     ]);
     expect(source).toMatch(/await requirePermission\("accounts:manage", "\/admin"\)/);
     const bodies = source.split(/export\s+async\s+function\s+/).slice(1);
-    expect(bodies).toHaveLength(2);
+    expect(bodies).toHaveLength(3);
     for (const body of bodies) {
       const firstAwait = body.slice(body.indexOf("{")).match(/await\s+(\w+)\(/);
       expect(firstAwait?.[1]).toBe("ownerClient");
@@ -84,6 +86,25 @@ describe("server surface", () => {
     for (const body of bodies) {
       const firstAwait = body.slice(body.indexOf("{")).match(/await\s+(\w+)\(/);
       expect(firstAwait?.[1]).toBe("adminClient");
+    }
+  });
+
+  it("has exactly the reviewed technician self Server Actions, each starting with the technician check", () => {
+    const source = readFileSync(join(root, "features", "technician-self", "actions.ts"), "utf8");
+    expect(source).not.toMatch(/export\s+(const|let|default)/);
+    expect([...source.matchAll(/export\s+(?:async\s+)?function\s+(\w+)/g)].map((match) => match[1]).sort()).toEqual([
+      "abandonOwnTechnicianPhotoUpload",
+      "deleteOwnTechnicianPhoto",
+      "finalizeOwnTechnicianPhotoUpload",
+      "requestOwnTechnicianPhotoUpload",
+      "updateOwnTechnician",
+    ]);
+    expect(source).toMatch(/await requirePermission\("technician:self", "\/technician"\)/);
+    const bodies = source.split(/export\s+async\s+function\s+/).slice(1);
+    expect(bodies).toHaveLength(5);
+    for (const body of bodies) {
+      const firstAwait = body.slice(body.indexOf("{")).match(/await\s+(\w+)\(/);
+      expect(firstAwait?.[1]).toBe("technicianClient");
     }
   });
 
@@ -137,6 +158,7 @@ describe("server surface", () => {
       "src/app/(auth)/admin/technicians/[id]/page.tsx",
       "src/app/(auth)/admin/technicians/new/page.tsx",
       "src/app/(auth)/admin/technicians/page.tsx",
+      "src/app/(auth)/technician/page.tsx",
     ]);
     for (const page of protectedPages) {
       expect(readFileSync(page, "utf8"), rel(page)).toMatch(/await requirePermission\(/);
@@ -154,6 +176,11 @@ describe("server surface", () => {
     for (const path of guarded) {
       expect(readFileSync(path, "utf8"), rel(path)).toMatch(/await requirePermission\("technicians:manage"/);
     }
+  });
+
+  it("makes the technician self page demand the technician-only permission", () => {
+    const source = readFileSync(join(root, "app", "(auth)", "technician", "page.tsx"), "utf8");
+    expect(source).toMatch(/await requirePermission\("technician:self", "\/technician"\)/);
   });
 
   it("keeps secret keys out of the source", () => {

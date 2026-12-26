@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   decideAccess,
   destinationAfterLogin,
+  homePathFor,
   identityFromClaims,
   isProtectedPath,
   type SessionState,
@@ -13,7 +14,7 @@ const id = "00000000-0000-4000-8000-00000000000a";
 const identity = { id, email: "a@example.com" };
 const profile = (data: unknown, error: unknown = null) => ({ data, error });
 const row = (over = {}) => ({ full_name: "أحمد", role: "customer", is_active: true, ...over });
-const active = (role: "owner" | "admin" | "staff" | "customer"): SessionState => ({
+const active = (role: "owner" | "admin" | "staff" | "technician" | "customer"): SessionState => ({
   status: "active",
   user: { id, email: null, fullName: null, role, isActive: true },
 });
@@ -87,6 +88,18 @@ describe("decideAccess", () => {
     expect(decideAccess(active("staff"), "account:view", "/account").allowed).toBe(true);
   });
 
+  it("allows a technician into /technician and nobody else", () => {
+    expect(decideAccess(active("technician"), "technician:self", "/technician").allowed).toBe(true);
+    for (const role of ["owner", "admin", "staff", "customer"] as const) {
+      expect(decideAccess(active(role), "technician:self", "/technician")).toEqual({
+        allowed: false,
+        redirectTo: "/account?error=forbidden",
+      });
+    }
+    expect(decideAccess(active("technician"), "admin:access", "/admin").allowed).toBe(false);
+    expect(decideAccess(active("technician"), "account:view", "/account").allowed).toBe(true);
+  });
+
   it("sends visitors to login and remembers the page", () => {
     expect(decideAccess({ status: "anonymous" }, "admin:access", "/admin")).toEqual({
       allowed: false,
@@ -100,6 +113,16 @@ describe("decideAccess", () => {
       expect(decision.allowed).toBe(false);
       if (!decision.allowed) expect(decision.redirectTo.startsWith("/login")).toBe(true);
     }
+  });
+});
+
+describe("homePathFor", () => {
+  it("sends each role to its own home", () => {
+    expect(homePathFor("owner")).toBe("/admin");
+    expect(homePathFor("admin")).toBe("/admin");
+    expect(homePathFor("technician")).toBe("/technician");
+    expect(homePathFor("staff")).toBe("/account");
+    expect(homePathFor("customer")).toBe("/account");
   });
 });
 
@@ -118,6 +141,20 @@ describe("destinationAfterLogin", () => {
     expect(destinationAfterLogin("staff", "/admin")).toBe("/account");
     expect(destinationAfterLogin("customer", undefined)).toBe("/account");
   });
+
+  it("sends technicians to /technician and respects a technician next", () => {
+    expect(destinationAfterLogin("technician", undefined)).toBe("/technician");
+    expect(destinationAfterLogin("technician", "/technician")).toBe("/technician");
+    expect(destinationAfterLogin("technician", "/account")).toBe("/account");
+    expect(destinationAfterLogin("technician", "/admin")).toBe("/technician");
+  });
+
+  it("does not send non-technicians to /technician", () => {
+    expect(destinationAfterLogin("owner", "/technician")).toBe("/admin");
+    expect(destinationAfterLogin("admin", "/technician")).toBe("/admin");
+    expect(destinationAfterLogin("staff", "/technician")).toBe("/account");
+    expect(destinationAfterLogin("customer", "/technician")).toBe("/account");
+  });
 });
 
 describe("isProtectedPath", () => {
@@ -125,6 +162,11 @@ describe("isProtectedPath", () => {
     expect(isProtectedPath("/admin")).toBe(true);
     expect(isProtectedPath("/admin/users")).toBe(true);
     expect(isProtectedPath("/account")).toBe(true);
+    expect(isProtectedPath("/technician")).toBe(true);
+    expect(isProtectedPath("/technician/profile")).toBe(true);
+    // The public directory is plural and stays public.
+    expect(isProtectedPath("/technicians")).toBe(false);
+    expect(isProtectedPath("/technicians/ahmed")).toBe(false);
     expect(isProtectedPath("/administrator")).toBe(false);
     expect(isProtectedPath("/products")).toBe(false);
     expect(isProtectedPath("/login")).toBe(false);

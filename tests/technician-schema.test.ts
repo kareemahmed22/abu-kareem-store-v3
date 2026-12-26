@@ -14,6 +14,8 @@ const file = readdirSync(dir).find((name) => name.endsWith("_technicians.sql"));
 const sql = readFileSync(join(dir, file ?? "missing"), "utf8");
 const photoFile = readdirSync(dir).find((name) => name.endsWith("_technician_photo.sql"));
 const photoSql = photoFile ? readFileSync(join(dir, photoFile), "utf8") : "";
+const accountsFile = readdirSync(dir).find((name) => name.endsWith("_technician_accounts.sql"));
+const accountsSql = accountsFile ? readFileSync(join(dir, accountsFile), "utf8") : "";
 
 type Row = Database["public"]["Tables"]["technicians"]["Row"];
 type Insert = Database["public"]["Tables"]["technicians"]["Insert"];
@@ -26,6 +28,7 @@ function sqlColumns() {
     .map((match) => match[1] ?? "")
     .filter((name) => name !== "constraint");
   if (photoSql.includes("add column photo_path")) columns.push("photo_path");
+  if (accountsSql.includes("add column profile_id")) columns.push("profile_id");
   return columns.sort();
 }
 
@@ -33,7 +36,7 @@ describe("technicians migration and TypeScript types", () => {
   it("has a Row type with exactly the table's columns", () => {
     const row: Row = {
       id: "", name: "", slug: "", phone: "", whatsapp: null, description: null, specialties: [],
-      service_areas: [], is_active: true, is_published: false, sort_order: 0, photo_path: null, created_at: "", updated_at: "",
+      service_areas: [], is_active: true, is_published: false, sort_order: 0, photo_path: null, profile_id: null, created_at: "", updated_at: "",
     };
     expect(Object.keys(row).sort()).toEqual(sqlColumns());
   });
@@ -73,6 +76,41 @@ describe("technicians migration and TypeScript types", () => {
     expect(sql).toContain(`sort_order between 0 and ${MAX_SORT_ORDER}`);
     expect(sql.match(new RegExp(`cardinality\\(\\w+\\) between 1 and ${MAX_TAGS}`, "g"))).toHaveLength(2);
     expect(sql.match(new RegExp(`\\{0,${MAX_TAG_LENGTH - 2}\\}`, "g"))?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("links accounts in the technician-accounts migration, owner-only", () => {
+    expect(accountsFile).toBeTruthy();
+    expect(accountsSql).toMatch(
+      /add column profile_id uuid unique\s+references public\.profiles \(id\) on delete set null/,
+    );
+    // Nobody writes the link through the API; the owner RPCs do.
+    expect(accountsSql).not.toMatch(/grant (insert|update) \(profile_id\)/);
+    expect(accountsSql).toContain("create function private.is_active_technician()");
+    expect(accountsSql).toContain("create function public.grant_technician_by_email(");
+    for (const refusal of [
+      "technician_not_found",
+      "technician_already_linked",
+      "account_already_linked",
+      "technician_not_linked",
+      "cannot_modify_self",
+      "cannot_modify_owner",
+    ]) {
+      expect(accountsSql).toContain(refusal);
+    }
+    // Self read/update policies plus the column-protecting trigger.
+    expect(accountsSql).toContain("create policy technicians_technician_select_self");
+    expect(accountsSql).toContain("create policy technicians_technician_update_self");
+    expect(accountsSql).toContain("technician_columns_protected");
+    for (const column of ["slug", "phone", "whatsapp", "is_active", "is_published", "sort_order", "profile_id"]) {
+      expect(accountsSql).toContain(`new.${column} is distinct from old.${column}`);
+    }
+    // Photo files only in the linked technician's own folder.
+    for (const verb of ["select", "insert", "update", "delete"]) {
+      expect(accountsSql).toContain(`create policy technician_photos_objects_technician_${verb}`);
+    }
+    expect(accountsSql).toContain("technicians.profile_id = (select auth.uid())");
+    // The public directory never reads the account link.
+    expect(technicianColumns).not.toContain("profile_id");
   });
 
   it("selects for the public directory only columns that are safe to show", () => {

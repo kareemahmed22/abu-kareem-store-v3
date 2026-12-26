@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   service: {
     grantAdminRecord: vi.fn(),
+    grantTechnicianRecord: vi.fn(),
     setAccountAccessRecord: vi.fn(),
   },
 }));
@@ -16,7 +17,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/features/admin-accounts/service", () => mocks.service);
 
-import { grantAdmin, updateAccountAccess } from "@/features/admin-accounts/actions";
+import { grantAdmin, grantTechnician, updateAccountAccess } from "@/features/admin-accounts/actions";
 import { initialAccountFormState as initial } from "@/features/admin-accounts/types";
 
 const DB = { marker: "db" };
@@ -29,6 +30,11 @@ const data = (values: Record<string, string> = {}) => {
 };
 const calls = {
   grant: () => grantAdmin(initial, data({ email: "a@example.com" })),
+  grantTechnician: () =>
+    grantTechnician(
+      initial,
+      data({ email: "a@example.com", technicianId: "00000000-0000-4000-8000-0000000000b1" }),
+    ),
   update: () => updateAccountAccess(TARGET, initial, data({ role: "admin", isActive: "true" })),
 };
 
@@ -58,6 +64,23 @@ describe("grantAdmin", () => {
     mocks.service.grantAdminRecord.mockResolvedValueOnce({ status: "success" });
     await grantAdmin(initial, data());
     expect(mocks.service.grantAdminRecord).toHaveBeenCalledWith(DB, OWNER.id, expect.any(FormData));
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/accounts");
+  });
+});
+
+describe("grantTechnician", () => {
+  it("revalidates only on success and passes the actor id", async () => {
+    mocks.service.grantTechnicianRecord.mockResolvedValueOnce({ status: "error" });
+    await grantTechnician(initial, data());
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+
+    mocks.service.grantTechnicianRecord.mockResolvedValueOnce({ status: "success" });
+    await grantTechnician(initial, data());
+    expect(mocks.service.grantTechnicianRecord).toHaveBeenCalledWith(
+      DB,
+      OWNER.id,
+      expect.any(FormData),
+    );
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/accounts");
   });
 });
