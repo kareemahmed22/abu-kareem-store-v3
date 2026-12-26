@@ -69,7 +69,7 @@ describe("install prompt visibility", () => {
   });
 
   it("shows home-screen instructions on iOS Safari without a prompt API", () => {
-    expect(installPromptMode({ ...base, isIosSafari: true })).toBe("ios-instructions");
+    expect(installPromptMode({ ...base, isIosSafari: true })).toBe("instructions");
   });
 
   it("stays hidden once installed, after dismissal, or with no install path", () => {
@@ -77,7 +77,7 @@ describe("install prompt visibility", () => {
       "hidden",
     );
     expect(installPromptMode({ ...base, dismissed: true, isIosSafari: true })).toBe("hidden");
-    expect(installPromptMode(base)).toBe("hidden");
+    expect(installPromptMode(base)).toBe("instructions");
   });
 
   it("prefers the native prompt over iOS instructions when both exist", () => {

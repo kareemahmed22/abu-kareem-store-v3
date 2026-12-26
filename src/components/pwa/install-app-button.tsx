@@ -31,7 +31,7 @@ type BeforeInstallPromptEvent = Event & {
  */
 export function InstallAppButton({ className }: { className?: string }) {
   const [mode, setMode] = useState<InstallPromptMode>("hidden");
-  const [showIosSteps, setShowIosSteps] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
   const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
@@ -82,7 +82,7 @@ export function InstallAppButton({ className }: { className?: string }) {
     } catch {
       // Private mode: hiding for this visit is enough.
     }
-    setShowIosSteps(false);
+    setShowSteps(false);
     setMode("hidden");
   }
 
@@ -108,8 +108,8 @@ export function InstallAppButton({ className }: { className?: string }) {
       <span className="inline-flex items-center gap-1">
         <button
           type="button"
-          onClick={mode === "native" ? install : () => setShowIosSteps((open) => !open)}
-          aria-expanded={mode === "ios-instructions" ? showIosSteps : undefined}
+          onClick={mode === "native" ? install : () => setShowSteps((open) => !open)}
+          aria-expanded={mode === "instructions" ? showSteps : undefined}
           className="btn-shine inline-flex min-h-11 items-center gap-2 rounded-full border border-signal/50 bg-signal/10 px-5 font-extrabold text-signal transition-transform hover:bg-signal/20 active:scale-95"
         >
           <Download aria-hidden="true" className="size-5" />
@@ -124,17 +124,18 @@ export function InstallAppButton({ className }: { className?: string }) {
           <X aria-hidden="true" className="size-5" />
         </button>
       </span>
-      {mode === "ios-instructions" && showIosSteps && (
+      {mode === "instructions" && showSteps && (
         <span className="max-w-xs rounded-2xl border border-white/15 bg-white/5 p-4 text-sm font-bold text-muted-foreground">
-          عشان تثبّت تطبيق أبو كريم على آيفون:
+          عشان تثبّت تطبيق أبو كريم:
           <span className="mt-2 flex items-center gap-2">
             <Share aria-hidden="true" className="size-4 shrink-0 text-signal" />
-            دوس زر «مشاركة» تحت في Safari
+            أندرويد: دوس النقط التلاتة فوق في كروم
           </span>
           <span className="mt-1 flex items-center gap-2">
             <SquarePlus aria-hidden="true" className="size-4 shrink-0 text-signal" />
-            وبعدين اختار «إضافة إلى الشاشة الرئيسية»
+            واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»
           </span>
+          <span className="mt-1 block">آيفون: دوس «مشاركة» في Safari وبعدين «إضافة إلى الشاشة الرئيسية».</span>
         </span>
       )}
     </span>

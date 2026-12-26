@@ -3,7 +3,7 @@
  * client component so it can be unit-tested without a DOM.
  */
 
-export type InstallPromptMode = "hidden" | "native" | "ios-instructions";
+export type InstallPromptMode = "hidden" | "native" | "instructions";
 
 export type InstallEnvironment = {
   /** Running as an installed app (display-mode standalone / iOS standalone). */
@@ -22,8 +22,7 @@ export const INSTALL_DISMISSED_KEY = "abu-kareem-install-dismissed";
 export function installPromptMode(env: InstallEnvironment): InstallPromptMode {
   if (env.isStandalone || env.dismissed) return "hidden";
   if (env.hasNativePrompt) return "native";
-  if (env.isIosSafari) return "ios-instructions";
-  return "hidden";
+  return "instructions";
 }
 
 /**
