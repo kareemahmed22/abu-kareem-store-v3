@@ -1,0 +1,107 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  requirePermission: vi.fn(),
+  createClient: vi.fn(),
+  revalidatePath: vi.fn(),
+  redirect: vi.fn(),
+  service: {
+    createTechnicianRecord: vi.fn(),
+    updateTechnicianRecord: vi.fn(),
+    deleteTechnicianRecord: vi.fn(),
+  },
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/features/auth/session", () => ({ requirePermission: mocks.requirePermission }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock("next/navigation", () => ({
+  redirect: (...args: unknown[]) => {
+    mocks.redirect(...args);
+    throw new Error("NEXT_REDIRECT");
+  },
+}));
+vi.mock("@/features/admin-technicians/service", () => mocks.service);
+
+import { createTechnician, deleteTechnician, updateTechnician } from "@/features/admin-technicians/actions";
+import { initialTechnicianFormState as initial } from "@/features/admin-technicians/types";
+
+const DB = { marker: "db" };
+const ID = "00000000-0000-4000-8000-0000000000b1";
+const data = (values: Record<string, string> = {}) => {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(values)) form.set(key, value);
+  return form;
+};
+const calls = {
+  create: () => createTechnician(initial, data()),
+  update: () => updateTechnician(ID, initial, data()),
+  remove: () => deleteTechnician(ID, initial, data({ confirm: "yes" })),
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.requirePermission.mockResolvedValue(undefined);
+  mocks.createClient.mockResolvedValue(DB);
+});
+
+describe.each(Object.entries(calls))("action %s", (_name, run) => {
+  it("stops at the server-side permission check and never reaches the database", async () => {
+    mocks.requirePermission.mockRejectedValue(new Error("NEXT_REDIRECT"));
+    await expect(run()).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.requirePermission).toHaveBeenCalledWith("technicians:manage", "/admin");
+    expect(mocks.createClient).not.toHaveBeenCalled();
+    for (const fn of Object.values(mocks.service)) expect(fn).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("createTechnician", () => {
+  it("returns validation errors without redirecting or revalidating", async () => {
+    const state = { status: "error", fieldErrors: { name: "x" } };
+    mocks.service.createTechnicianRecord.mockResolvedValue({ ok: false, state });
+    await expect(createTechnician(initial, data())).resolves.toBe(state);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("revalidates the directory and goes to the new technician", async () => {
+    mocks.service.createTechnicianRecord.mockResolvedValue({ ok: true, id: ID });
+    await expect(createTechnician(initial, data())).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.service.createTechnicianRecord).toHaveBeenCalledWith(DB, expect.any(FormData));
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/technicians");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/technicians", "layout");
+    expect(mocks.redirect).toHaveBeenCalledWith(`/admin/technicians/${ID}?created=1`);
+  });
+});
+
+describe("updateTechnician", () => {
+  it("revalidates only on success", async () => {
+    mocks.service.updateTechnicianRecord.mockResolvedValueOnce({ status: "error" });
+    await updateTechnician(ID, initial, data());
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+
+    mocks.service.updateTechnicianRecord.mockResolvedValueOnce({ status: "success" });
+    await updateTechnician(ID, initial, data());
+    expect(mocks.revalidatePath).toHaveBeenCalledWith(`/admin/technicians/${ID}`);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/technicians", "layout");
+  });
+});
+
+describe("deleteTechnician", () => {
+  it("passes the missing confirmation through and does not redirect when the service refuses", async () => {
+    mocks.service.deleteTechnicianRecord.mockResolvedValue({ status: "error" });
+    await deleteTechnician(ID, initial, data());
+    expect(mocks.service.deleteTechnicianRecord).toHaveBeenCalledWith(DB, ID, false);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("redirects to the list after a confirmed delete", async () => {
+    mocks.service.deleteTechnicianRecord.mockResolvedValue({ status: "success" });
+    await expect(deleteTechnician(ID, initial, data({ confirm: "yes" }))).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.service.deleteTechnicianRecord).toHaveBeenCalledWith(DB, ID, true);
+    expect(mocks.redirect).toHaveBeenCalledWith("/admin/technicians?deleted=1");
+  });
+});

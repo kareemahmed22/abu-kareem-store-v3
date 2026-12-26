@@ -1,0 +1,78 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, MAX_SLUG_LENGTH, MAX_SORT_ORDER, MAX_TAG_LENGTH, MAX_TAGS } from "@/features/admin-technicians/schema";
+import { technicianColumns } from "@/features/technicians/types";
+import type { Database } from "@/lib/supabase/database.types";
+
+// Like the catalog guard: no database in unit tests, so read the migration and check it
+// against the hand-written types and the limits the form enforces.
+const dir = join(process.cwd(), "supabase", "migrations");
+const file = readdirSync(dir).find((name) => name.endsWith("_technicians.sql"));
+const sql = readFileSync(join(dir, file ?? "missing"), "utf8");
+
+type Row = Database["public"]["Tables"]["technicians"]["Row"];
+type Insert = Database["public"]["Tables"]["technicians"]["Insert"];
+
+function sqlColumns() {
+  const start = sql.indexOf("create table public.technicians (");
+  expect(start).toBeGreaterThanOrEqual(0);
+  const body = sql.slice(start, sql.indexOf("\n);", start));
+  return [...body.matchAll(/^ {2}([a-z_]+)\s/gm)]
+    .map((match) => match[1] ?? "")
+    .filter((name) => name !== "constraint")
+    .sort();
+}
+
+describe("technicians migration and TypeScript types", () => {
+  it("has a Row type with exactly the table's columns", () => {
+    const row: Row = {
+      id: "", name: "", slug: "", phone: "", whatsapp: null, description: null, specialties: [],
+      service_areas: [], is_active: true, is_published: false, sort_order: 0, created_at: "", updated_at: "",
+    };
+    expect(Object.keys(row).sort()).toEqual(sqlColumns());
+  });
+
+  it("grants writes on exactly the columns an Insert may set, and never id or timestamps", () => {
+    const grant = /grant insert \(([^)]+)\),\s*update \(([^)]+)\),\s*delete\s+on table public\.technicians to authenticated/.exec(sql);
+    expect(grant).not.toBeNull();
+    const list = (raw = "") => raw.split(",").map((name) => name.trim()).sort();
+    const insert: Insert = {
+      name: "", slug: "", phone: "", whatsapp: null, description: null, specialties: [], service_areas: [],
+      is_active: true, is_published: false, sort_order: 0,
+    };
+    expect(list(grant?.[1])).toEqual(Object.keys(insert).sort());
+    expect(list(grant?.[2])).toEqual(Object.keys(insert).sort());
+    expect(list(grant?.[1])).not.toEqual(expect.arrayContaining(["id"]));
+  });
+
+  it("enables RLS, grants anon only SELECT, and has exactly the two reviewed policies", () => {
+    expect(sql).toContain("alter table public.technicians enable row level security");
+    expect(sql).toMatch(/grant select on table public\.technicians to anon, authenticated/);
+    expect(sql).not.toMatch(/to anon[^;]*\b(insert|update|delete)\b/i);
+    expect([...sql.matchAll(/create policy (\w+)/g)].map((match) => match[1]).sort()).toEqual([
+      "technicians_admin_all",
+      "technicians_select_public",
+    ]);
+    expect(sql).toMatch(/using \(is_published and is_active\)/);
+    expect(sql).toMatch(/using \(\(select private\.is_active_admin\(\)\)\)\s+with check \(\(select private\.is_active_admin\(\)\)\)/);
+    expect(sql).not.toMatch(/security definer|service_role.*to (anon|authenticated)/i);
+  });
+
+  it("matches the limits the admin form enforces", () => {
+    expect(sql).toContain(`char_length(name) between 1 and ${MAX_NAME_LENGTH}`);
+    expect(sql).toContain(`char_length(slug) <= ${MAX_SLUG_LENGTH}`);
+    expect(sql).toContain(`char_length(description) between 1 and ${MAX_DESCRIPTION_LENGTH}`);
+    expect(sql).toContain(`sort_order between 0 and ${MAX_SORT_ORDER}`);
+    expect(sql.match(new RegExp(`cardinality\\(\\w+\\) between 1 and ${MAX_TAGS}`, "g"))).toHaveLength(2);
+    expect(sql.match(new RegExp(`\\{0,${MAX_TAG_LENGTH - 2}\\}`, "g"))?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("selects for the public directory only columns that are safe to show", () => {
+    const columns = technicianColumns.split(",").map((name) => name.trim());
+    for (const column of columns) expect(sqlColumns()).toContain(column);
+    expect(columns).not.toEqual(expect.arrayContaining(["is_published"]));
+  });
+});

@@ -1,0 +1,38 @@
+/** A technician as the directory shows them. Mirrors `public.technicians`. */
+export type Technician = {
+  id: string;
+  slug: string;
+  name: string;
+  phone: string;
+  whatsapp: string | null;
+  description: string | null;
+  specialties: readonly string[];
+  serviceAreas: readonly string[];
+};
+
+/** The columns the directory reads. Never `select("*")`: new columns stay private by default. */
+export const technicianColumns = "id, slug, name, phone, whatsapp, description, specialties, service_areas";
+
+export type TechnicianRow = {
+  id: string;
+  slug: string;
+  name: string;
+  phone: string;
+  whatsapp: string | null;
+  description: string | null;
+  specialties: string[];
+  service_areas: string[];
+};
+
+export function toTechnician(row: TechnicianRow): Technician {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    phone: row.phone,
+    whatsapp: row.whatsapp,
+    description: row.description,
+    specialties: row.specialties,
+    serviceAreas: row.service_areas,
+  };
+}
