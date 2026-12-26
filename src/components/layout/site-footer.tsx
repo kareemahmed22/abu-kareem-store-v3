@@ -1,4 +1,4 @@
-import { Clock, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Clock, LogIn, MapPin, MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
 
 import { businessDetails } from "@/config/business";
@@ -64,6 +64,15 @@ export function SiteFooter() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href="/login"
+                className="inline-flex min-h-11 items-center gap-2 font-bold text-muted-foreground hover:text-signal"
+              >
+                <LogIn aria-hidden="true" className="size-5 text-signal" />
+                دخول الإدارة
+              </Link>
+            </li>
           </ul>
         </nav>
         <div>
