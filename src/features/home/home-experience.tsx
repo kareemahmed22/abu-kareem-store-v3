@@ -62,7 +62,7 @@ export function PortalHero() {
         className="animate-aurora pointer-events-none absolute -bottom-40 end-0 size-96 rounded-full bg-cyan-400/20 blur-3xl [animation-delay:-6s]"
       />
 
-      <Container className="relative grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:py-20">
+      <Container className="relative grid items-center gap-6 py-8 sm:py-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:py-20">
         <div className="animate-rise">
           <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[13px] font-extrabold text-cyan-200 backdrop-blur">
             <span aria-hidden="true" className="animate-glow-dot size-2 rounded-full bg-emerald-400" />
@@ -228,7 +228,7 @@ const bentoCards = [
 
 export function ExperienceBento() {
   return (
-    <section aria-labelledby="experience-title" className="relative overflow-hidden py-9 sm:py-14">
+    <section aria-labelledby="experience-title" className="relative overflow-hidden py-8 sm:py-14">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 end-1/4 size-72 rounded-full bg-violet/10 blur-3xl"
@@ -385,7 +385,7 @@ export function ServicesAccordion() {
   return (
     <section
       aria-labelledby="services-title"
-      className="theme-dark bg-signal-arcs relative overflow-hidden py-9 text-foreground sm:py-14"
+      className="theme-dark bg-signal-arcs relative overflow-hidden py-8 text-foreground sm:py-14"
     >
       <div aria-hidden="true" className="bg-orbit-grid pointer-events-none absolute inset-0 opacity-70" />
       <div
@@ -460,7 +460,7 @@ export function TrustContact() {
   const { address, mapUrl, phone } = businessDetails;
 
   return (
-    <section aria-labelledby="contact-cta-title" className="py-9 sm:py-14">
+    <section aria-labelledby="contact-cta-title" className="py-8 sm:py-14">
       <Container>
         <div
           data-reveal
