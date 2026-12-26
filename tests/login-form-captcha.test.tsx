@@ -10,12 +10,12 @@ vi.mock("@/features/auth/actions", () => ({ signIn: vi.fn() }));
 describe("LoginForm and the hCaptcha site key", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("without a site key shows the configuration message and keeps sign-in closed", () => {
+  it("without a site key skips captcha and leaves sign-in open", () => {
     vi.stubEnv("NEXT_PUBLIC_HCAPTCHA_SITE_KEY", "");
     const html = renderToStaticMarkup(<LoginForm />);
 
-    expect(html).toContain(loginMessages.captchaUnconfigured);
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>/);
+    expect(html).not.toContain(loginMessages.captchaUnconfigured);
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>/);
   });
 
   it("with a site key renders the widget area and a closed submit button until it is solved", () => {

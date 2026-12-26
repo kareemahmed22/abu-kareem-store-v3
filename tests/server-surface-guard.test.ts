@@ -109,9 +109,11 @@ describe("server surface", () => {
     }
   });
 
-  it("has no Route Handlers or middleware besides the session proxy", () => {
+  it("has no Route Handlers besides the Google auth callback, and no middleware", () => {
     const handlers = files(root).filter((path) => /(^|\/)route\.(ts|js)$/.test(rel(path)));
-    expect(handlers.map(rel)).toEqual([]);
+    // The one handler exchanges the OAuth code for a session; anything else
+    // must be reviewed here before it ships.
+    expect(handlers.map(rel)).toEqual(["src/app/auth/callback/route.ts"]);
     expect(files(root).filter((path) => /(^|\/)middleware\.(ts|js)$/.test(rel(path)))).toEqual([]);
   });
 

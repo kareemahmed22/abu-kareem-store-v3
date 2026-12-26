@@ -162,6 +162,20 @@ export type Database = {
         Update: { full_name?: string | null };
         Relationships: [];
       };
+      page_views: {
+        Row: {
+          id: number;
+          visitor_id: string;
+          path: string;
+          created_at: string;
+        };
+        Insert: {
+          visitor_id: string;
+          path: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<never, never>;
     Functions: {
@@ -191,6 +205,28 @@ export type Database = {
         Args: { target_id: string; new_role: UserRole; new_is_active: boolean };
         Returns: {
           id: string;
+          email: string | null;
+          full_name: string | null;
+          role: UserRole;
+          is_active: boolean;
+          created_at: string;
+        }[];
+      };
+      owner_stats: {
+        Args: Record<never, never>;
+        Returns: {
+          registered_count: number;
+          registered_last_7_days: number;
+          unique_visitors: number;
+          visits_today: number;
+          unique_visitors_today: number;
+          visits_last_7_days: number;
+          unique_visitors_last_7_days: number;
+        }[];
+      };
+      recent_registrations: {
+        Args: { max_rows?: number };
+        Returns: {
           email: string | null;
           full_name: string | null;
           role: UserRole;
