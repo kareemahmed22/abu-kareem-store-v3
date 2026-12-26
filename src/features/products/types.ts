@@ -12,8 +12,6 @@ export type ProductSpec = { label: string; value: string };
 
 /** Shape the UI expects. Phase 04 maps database rows to this. */
 export type Product = {
-  /** Database id for real products; placeholders have none. */
-  id?: string;
   slug: string;
   name: string;
   categoryId: ProductCategoryId;

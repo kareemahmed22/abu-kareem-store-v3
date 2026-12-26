@@ -29,7 +29,6 @@ describe("server surface", () => {
       "src/features/admin-products/actions.ts",
       "src/features/admin-technicians/actions.ts",
       "src/features/auth/actions.ts",
-      "src/features/stock-alerts/actions.ts",
     ]);
 
     const exportsOf = (file: string) => {
@@ -135,7 +134,6 @@ describe("server surface", () => {
       "src/app/(auth)/admin/products/[id]/page.tsx",
       "src/app/(auth)/admin/products/new/page.tsx",
       "src/app/(auth)/admin/products/page.tsx",
-      "src/app/(auth)/admin/stock-alerts/page.tsx",
       "src/app/(auth)/admin/technicians/[id]/page.tsx",
       "src/app/(auth)/admin/technicians/new/page.tsx",
       "src/app/(auth)/admin/technicians/page.tsx",
@@ -155,27 +153,6 @@ describe("server surface", () => {
     expect(guarded.length).toBeGreaterThanOrEqual(4);
     for (const path of guarded) {
       expect(readFileSync(path, "utf8"), rel(path)).toMatch(/await requirePermission\("technicians:manage"/);
-    }
-  });
-
-  it("has exactly the reviewed stock-alert Server Actions, admin ones guarded", () => {
-    const source = readFileSync(join(root, "features", "stock-alerts", "actions.ts"), "utf8");
-    expect(source).not.toMatch(/export\s+(const|let|default)/);
-    expect([...source.matchAll(/export\s+(?:async\s+)?function\s+(\w+)/g)].map((match) => match[1]).sort()).toEqual([
-      "deleteStockAlert",
-      "markStockAlertNotified",
-      "requestStockAlert",
-      "sendStockAlertEmails",
-    ]);
-    // requestStockAlert is the one public action: insert-only, enforced by RLS.
-    // Every other action starts with the admin permission check.
-    const bodies = source.split(/export\s+async\s+function\s+/).slice(1);
-    expect(bodies).toHaveLength(4);
-    for (const body of bodies) {
-      const name = body.slice(0, body.indexOf("("));
-      if (name === "requestStockAlert") continue;
-      const firstAwait = body.slice(body.indexOf("{")).match(/await\s+(\w+)\(/);
-      expect(firstAwait?.[1], `${name} starts with requirePermission()`).toBe("requirePermission");
     }
   });
 

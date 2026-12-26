@@ -164,31 +164,6 @@ export type Database = {
         Update: { full_name?: string | null };
         Relationships: [];
       };
-      stock_alerts: {
-        Row: {
-          id: string;
-          product_id: string;
-          email: string;
-          phone: string | null;
-          created_at: string;
-          notified_at: string | null;
-        };
-        Insert: {
-          product_id: string;
-          email: string;
-          phone?: string | null;
-        };
-        Update: { notified_at?: string | null };
-        Relationships: [
-          {
-            foreignKeyName: "stock_alerts_product_id_fkey";
-            columns: ["product_id"];
-            isOneToOne: false;
-            referencedRelation: "products";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       page_views: {
         Row: {
           id: number;
