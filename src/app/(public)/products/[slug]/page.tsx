@@ -16,7 +16,6 @@ import { ProductGallery } from "@/features/products/components/product-gallery";
 import { ProductGrid } from "@/features/products/components/product-grid";
 import { getProductBySlug, getRelatedProducts } from "@/features/products/data";
 import { availabilityTone, formatAvailability, formatPrice } from "@/features/products/labels";
-import { StockAlertForm } from "@/features/stock-alerts/components/stock-alert-form";
 import { shopWhatsappHref } from "@/lib/whatsapp";
 
 export async function generateMetadata({
@@ -109,9 +108,6 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                 productName={product.name}
                 pricePiasters={product.pricePiasters}
               />
-            )}
-            {product.availability === "out_of_stock" && product.id && (
-              <StockAlertForm productId={product.id} productName={product.name} />
             )}
             <div>
               <CompareToggle

@@ -17,7 +17,6 @@ import {
   MAX_IMAGES_PER_PRODUCT,
   PRODUCT_IMAGES_BUCKET,
 } from "@/features/products/image-rules";
-import { notifyStockAlerts } from "@/features/stock-alerts/service";
 import type { createClient } from "@/lib/supabase/server";
 
 import { type ProductFieldErrors, type ProductFormValues, parseProductForm, productMessages, slugify } from "./schema";
@@ -143,14 +142,6 @@ export async function updateProductRecord(db: Db, id: string, source: FormData):
     return failure(values, { categoryId: productMessages.categoryInvalid }, adminMessages.fix);
   }
 
-  // Read the old availability first: a product coming back in stock emails
-  // everyone who asked to be notified (best-effort, after the save succeeds).
-  const { data: before } = await db
-    .from("products")
-    .select("availability_status")
-    .eq("id", id)
-    .maybeSingle();
-
   const { data: rows, error } = await db
     .from("products")
     .update({
@@ -164,32 +155,12 @@ export async function updateProductRecord(db: Db, id: string, source: FormData):
       is_published: data.isPublished,
     })
     .eq("id", id)
-    .select("id, name, slug");
+    .select("id");
   if (error?.code === "23505") return failure(values, { slug: adminMessages.slugTaken }, adminMessages.fix);
   if (error) return dbFailure("update product", error, values);
   if (!rows || rows.length === 0) return failure(values, {}, adminMessages.notFound);
 
-  let message: string = adminMessages.saved;
-  const cameBack =
-    before?.availability_status === "out_of_stock" &&
-    data.availability !== "out_of_stock" &&
-    data.isPublished;
-  if (cameBack) {
-    try {
-      const result = await notifyStockAlerts(db, rows[0]!);
-      if (result.sent > 0) {
-        message = `${adminMessages.saved} وبعّتنا إيميل تنبيه لـ${result.sent} عميل كان مستني المنتج.`;
-      } else if (result.pending > 0 && !result.configured) {
-        message = `${adminMessages.saved} فيه ${result.pending} عميل مستني تنبيه، بس خدمة الإيميل لسه مش مفعّلة.`;
-      }
-    } catch (notifyError) {
-      console.error("[admin-products] stock alert notify", {
-        message: notifyError instanceof Error ? notifyError.message : "unknown",
-      });
-    }
-  }
-
-  return { status: "success", message, values };
+  return { status: "success", message: adminMessages.saved, values };
 }
 
 /** Permanent. Drafts only: a published product is hidden first, which is the safe "archive". */
