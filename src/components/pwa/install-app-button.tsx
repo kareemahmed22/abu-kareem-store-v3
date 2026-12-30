@@ -20,16 +20,25 @@ type BeforeInstallPromptEvent = Event & {
 };
 
 /**
- * «ثبّت التطبيق» pill for the footer.
+ * «ثبّت التطبيق» pill (footer and the top of the mobile drawer).
  *
- * - Chromium/Android: appears only when the browser offers installation
- *   (`beforeinstallprompt`), and tapping it opens the native prompt.
- * - iPhone/iPad Safari: no prompt API exists, so the pill opens short
- *   «مشاركة ← إضافة إلى الشاشة الرئيسية» instructions instead.
- * - Hidden once installed (standalone display) or after the visitor
- *   closes it; the dismissal is remembered in localStorage.
+ * Visible from the first paint — it never waits for `beforeinstallprompt`:
+ * the initial mode is the instructions panel, and if Chromium later offers
+ * a native prompt the same pill switches to opening it. A past dismissal
+ * is deliberately not read back, so the button is always findable; closing
+ * it with the X hides it for the current visit only. It disappears for
+ * good only once the app runs installed (standalone display).
+ *
+ * `hideDismiss` drops the X where the pill must not vanish by accident
+ * (the mobile drawer); the footer keeps it.
  */
-export function InstallAppButton({ className }: { className?: string }) {
+export function InstallAppButton({
+  className,
+  hideDismiss = false,
+}: {
+  className?: string;
+  hideDismiss?: boolean;
+}) {
   const [mode, setMode] = useState<InstallPromptMode>("instructions");
   const [showSteps, setShowSteps] = useState(false);
   const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
@@ -39,12 +48,6 @@ export function InstallAppButton({ className }: { className?: string }) {
       window.matchMedia("(display-mode: standalone)").matches,
       (navigator as Navigator & { standalone?: boolean }).standalone,
     );
-    let dismissed = false;
-    try {
-      dismissed = false;
-    } catch {
-      dismissed = false;
-    }
     const iosSafari = isIosSafari(navigator.userAgent, navigator.maxTouchPoints);
 
     const refresh = () =>
@@ -53,7 +56,9 @@ export function InstallAppButton({ className }: { className?: string }) {
           isStandalone: standalone,
           hasNativePrompt: deferredPrompt.current !== null,
           isIosSafari: iosSafari,
-          dismissed,
+          // Never read back: the owner asked for this button twice and
+          // could not find it, so it stays put until the app is installed.
+          dismissed: false,
         }),
       );
     refresh();
@@ -115,17 +120,19 @@ export function InstallAppButton({ className }: { className?: string }) {
           <Download aria-hidden="true" className="size-4" />
           ثبّت التطبيق
         </button>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label="إخفاء زر تثبيت التطبيق"
-          className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          <X aria-hidden="true" className="size-5" />
-        </button>
+        {!hideDismiss && (
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label="إخفاء زر تثبيت التطبيق"
+            className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <X aria-hidden="true" className="size-5" />
+          </button>
+        )}
       </span>
       {mode === "instructions" && showSteps && (
-        <span className="max-w-xs rounded-2xl border border-white/15 bg-white/5 p-4 text-sm font-bold text-muted-foreground">
+        <span className="w-full max-w-xs rounded-2xl border border-white/15 bg-white/5 p-4 text-sm font-bold text-muted-foreground">
           عشان تثبّت تطبيق أبو كريم:
           <span className="mt-2 flex items-center gap-2">
             <Share aria-hidden="true" className="size-4 shrink-0 text-signal" />

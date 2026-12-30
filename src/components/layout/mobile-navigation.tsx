@@ -40,11 +40,17 @@ export function MobileNavigation() {
               </Button>
             </Dialog.Close>
           </div>
+          {/* First thing under the header, full width and with no dismiss
+              X: at the drawer bottom it sat below the fold and the owner
+              reported twice that he could not find it. */}
+          <InstallAppButton
+            hideDismiss
+            className="w-full [&>span:first-child]:w-full [&>span:first-child>button:first-child]:min-h-12 [&>span:first-child>button:first-child]:flex-1 [&>span:first-child>button:first-child]:justify-center [&>span:first-child>button:first-child]:text-base"
+          />
           <nav aria-label="القائمة الرئيسية">
             <NavLinks className="flex-col" onNavigate={() => setOpen(false)} />
           </nav>
           <div className="mt-auto flex flex-col gap-2 border-t pt-4">
-            <InstallAppButton className="w-full justify-start" />
             <Button asChild variant="signal" className="justify-start">
               <Link href="/finder" onClick={() => setOpen(false)}>
                 <Sparkles aria-hidden="true" />

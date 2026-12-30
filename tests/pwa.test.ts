@@ -118,6 +118,32 @@ describe("standalone detection", () => {
   });
 });
 
+describe("install button placement", () => {
+  it("sits first in the mobile drawer, above the nav links, with no dismiss X", () => {
+    // The owner reported twice that he could not find it at the drawer
+    // bottom (below the fold); keep it pinned under the «القائمة» header.
+    const drawer = readFileSync(
+      join(root, "src/components/layout/mobile-navigation.tsx"),
+      "utf8",
+    );
+    const installAt = drawer.indexOf("<InstallAppButton");
+    expect(installAt).toBeGreaterThan(drawer.indexOf("القائمة"));
+    expect(installAt).toBeLessThan(drawer.indexOf("<NavLinks"));
+    expect(drawer.slice(installAt, drawer.indexOf("/>", installAt))).toContain("hideDismiss");
+    // Exactly one instance in the drawer — no second copy at the bottom.
+    expect(drawer.match(/<InstallAppButton/g)).toHaveLength(1);
+  });
+
+  it("is visible from the first paint, without waiting for beforeinstallprompt", () => {
+    const button = readFileSync(
+      join(root, "src/components/pwa/install-app-button.tsx"),
+      "utf8",
+    );
+    expect(button).toContain('useState<InstallPromptMode>("instructions")');
+    expect(button).toContain("hideDismiss");
+  });
+});
+
 describe("service worker safety rules", () => {
   const sw = readFileSync(join(root, "public/sw.js"), "utf8");
 
