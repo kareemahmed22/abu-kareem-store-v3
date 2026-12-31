@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canManageTechnicians,
   decideAccess,
   destinationAfterLogin,
   homePathFor,
@@ -170,5 +171,26 @@ describe("isProtectedPath", () => {
     expect(isProtectedPath("/administrator")).toBe(false);
     expect(isProtectedPath("/products")).toBe(false);
     expect(isProtectedPath("/login")).toBe(false);
+  });
+});
+
+describe("canManageTechnicians (inline controls on the public directory)", () => {
+  it("allows the owner and the manager, who hold technicians:manage", () => {
+    expect(canManageTechnicians(active("owner"))).toBe(true);
+    expect(canManageTechnicians(active("admin"))).toBe(true);
+  });
+
+  it("never allows visitors, technicians, customers or staff", () => {
+    expect(canManageTechnicians({ status: "anonymous" })).toBe(false);
+    expect(canManageTechnicians(active("technician"))).toBe(false);
+    expect(canManageTechnicians(active("customer"))).toBe(false);
+    expect(canManageTechnicians(active("staff"))).toBe(false);
+  });
+
+  it("fails closed on inactive, missing or unreadable profiles", () => {
+    expect(canManageTechnicians({ status: "inactive" })).toBe(false);
+    expect(canManageTechnicians({ status: "no-profile" })).toBe(false);
+    expect(canManageTechnicians({ status: "unavailable" })).toBe(false);
+    expect(canManageTechnicians({ status: "unconfigured" })).toBe(false);
   });
 });

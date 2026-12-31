@@ -12,6 +12,16 @@ export type Technician = {
   photoUrl: string | null;
 };
 
+/**
+ * A technician as the shop's manager sees them on the public directory:
+ * the public shape plus the two flags that decide whether visitors see
+ * them at all. Only ever built for a `technicians:manage` session.
+ */
+export type ManagedTechnician = Technician & {
+  isPublished: boolean;
+  isActive: boolean;
+};
+
 /** The columns the directory reads. Never `select("*")`: new columns stay private by default. */
 export const technicianColumns =
   "id, slug, name, phone, whatsapp, description, specialties, service_areas, photo_path";

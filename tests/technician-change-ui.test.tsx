@@ -55,7 +55,7 @@ describe("technician row actions", () => {
     expect(source).toContain("بصورته نهائيًا");
     expect(source).toContain("احذف نهائيًا");
     expect(source).toContain("إلغاء");
-    expect(source).toContain('hiddenFields={{ confirm: "yes" }}');
+    expect(source).toContain('hiddenFields={{ confirm: "yes", ...(returnTo ? { returnTo } : {}) }}');
     expect(source).toContain("if (!pending) setOpen(next)");
     expect(source).toContain("cancelRef.current?.focus()");
   });

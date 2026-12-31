@@ -25,6 +25,8 @@ export type FakeOptions = {
   actorId?: string;
   /** Make the approve/reject RPC fail with this error. */
   failReview?: { code: string; message: string };
+  /** Make the technician link RPCs fail with this error (e.g. migration not applied). */
+  failLinkRpc?: { code: string; message: string };
   /** Existing Storage objects: a path, or a path with its bytes. */
   objects?: Array<string | { path: string; bytes: Uint8Array; size?: number }>;
   failUpload?: boolean;
@@ -289,6 +291,12 @@ export function makeFakeDb(options: FakeOptions = {}) {
   /** Mirrors the technician link RPCs and approve/reject_technician_change. */
   async function rpc(fn: string, args: Record<string, unknown> = {}) {
     calls.push(`rpc ${fn}`);
+    if (
+      options.failLinkRpc &&
+      (fn === "create_technician_with_account_link" || fn === "set_technician_account_email")
+    ) {
+      return { data: null, error: options.failLinkRpc };
+    }
     if (fn === "list_technician_account_links") {
       return {
         data: tables.technicians!

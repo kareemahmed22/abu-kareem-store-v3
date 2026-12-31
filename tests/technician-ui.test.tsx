@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { mainNavigation } from "@/config/navigation";
+import { TechnicianCardAdminActions } from "@/features/admin-technicians/components/technician-card-admin-actions";
 import { TechnicianCard } from "@/features/technicians/components/technician-card";
 import { TechnicianContact } from "@/features/technicians/components/technician-contact";
 import type { Technician } from "@/features/technicians/types";
@@ -80,5 +81,71 @@ describe("TechnicianCard", () => {
 describe("navigation", () => {
   it("links the technicians directory once", () => {
     expect(mainNavigation.filter((item) => item.href === "/technicians")).toEqual([{ href: "/technicians", label: "الفنيين" }]);
+  });
+});
+
+describe("TechnicianCard manager controls", () => {
+  it("shows no management controls or status by default (visitor view)", () => {
+    const html = renderToStaticMarkup(<TechnicianCard technician={technician} />);
+    expect(html).not.toContain("تعديل");
+    expect(html).not.toContain("إخفاء");
+    expect(html).not.toContain("حذف");
+    expect(html).not.toContain("مخفي من العرض");
+    expect(html).toContain("شوف التفاصيل");
+  });
+
+  it("renders the admin bar and status when the manager view passes them", () => {
+    const html = renderToStaticMarkup(
+      <TechnicianCard
+        technician={technician}
+        adminStatus="مخفي من العرض"
+        adminActions={<div>أزرار إدارة</div>}
+      />,
+    );
+    expect(html).toContain("مخفي من العرض");
+    expect(html).toContain("أزرار إدارة");
+    // A hidden record has no public page: no dead details link.
+    expect(html).not.toContain("شوف التفاصيل");
+    expect(html).not.toContain('href="/technicians/ahmed-ali"');
+  });
+});
+
+describe("TechnicianCardAdminActions", () => {
+  const action = async () => ({ status: "idle" as const });
+
+  it("links edit straight to the admin form and offers hide and delete", () => {
+    const html = renderToStaticMarkup(
+      <TechnicianCardAdminActions
+        technicianId="00000000-0000-4000-8000-0000000000b1"
+        technicianName="أحمد علي"
+        isPublished
+        isActive
+        visibilityAction={action}
+        deleteAction={action}
+      />,
+    );
+    expect(html).toContain(
+      'href="/admin/technicians/00000000-0000-4000-8000-0000000000b1?from=technicians"',
+    );
+    expect(html).toContain("تعديل");
+    expect(html).toContain("إخفاء");
+    expect(html).toContain("حذف");
+    expect(html).toContain('aria-label="إخفاء فني «أحمد علي» من العرض"');
+    expect(html).toContain('aria-label="حذف فني «أحمد علي»"');
+  });
+
+  it("offers show instead of hide for a hidden technician", () => {
+    const html = renderToStaticMarkup(
+      <TechnicianCardAdminActions
+        technicianId="00000000-0000-4000-8000-0000000000b1"
+        technicianName="أحمد علي"
+        isPublished={false}
+        isActive
+        visibilityAction={action}
+        deleteAction={action}
+      />,
+    );
+    expect(html).toContain("إظهار");
+    expect(html).toContain('aria-label="إظهار فني «أحمد علي» في العرض"');
   });
 });

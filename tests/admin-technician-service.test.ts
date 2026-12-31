@@ -386,3 +386,46 @@ describe("updateTechnicianRecord account link", () => {
     expect(tables.technicians![0]).toMatchObject({ name: "اسم جديد", profile_id: ACCOUNT_ID });
   });
 });
+
+describe("adding a technician registered with Google", () => {
+  it("links a confirmed Google account at once and grants the technician role", async () => {
+    // Google sign-in arrives with a confirmed email; the typed address may
+    // differ in case and surrounding spaces from the stored one.
+    const { db, tables, accounts } = makeFakeDb({
+      accounts: [{ id: ACCOUNT_ID, email: "tech@gmail.com", confirmed: true, role: "customer" }],
+    });
+    const result = await createTechnicianRecord(db, form({ email: " Tech@Gmail.com " }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.linkStatus).toBe("linked");
+    expect(tables.technicians![0]).toMatchObject({ profile_id: ACCOUNT_ID, pending_email: null });
+    expect(accounts[0]).toMatchObject({ role: "technician", isActive: true });
+  });
+
+  it("says the link is not activated yet when the migration is missing, not a generic failure", async () => {
+    const { db, tables } = makeFakeDb({
+      accounts: [{ id: ACCOUNT_ID, email: "tech@gmail.com", confirmed: true }],
+      failLinkRpc: {
+        code: "PGRST202",
+        message:
+          "Could not find the function public.create_technician_with_account_link in the schema cache",
+      },
+    });
+    const result = await createTechnicianRecord(db, form({ email: "tech@gmail.com" }));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.state.message).toBe(messages.linkNotActivated);
+    expect(result.state.message).toContain("20261231130000");
+    expect(tables.technicians).toHaveLength(0);
+  });
+
+  it("explains a pending link as no confirmed account yet, with the exact-email check", async () => {
+    const { db } = makeFakeDb({
+      accounts: [{ id: ACCOUNT_ID, email: "tech@gmail.com", confirmed: false }],
+    });
+    const result = await createTechnicianRecord(db, form({ email: "tech@gmail.com" }));
+    expect(result.ok && result.linkStatus).toBe("pending");
+    expect(messages.createdPending).toContain("لسه مفيش حساب مؤكد");
+    expect(messages.createdPending).toContain("زي إيميل تسجيله بالظبط");
+  });
+});

@@ -11,7 +11,11 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
 vi.mock("@/lib/supabase/env", () => ({ isSupabaseConfigured: mocks.isSupabaseConfigured }));
 
-import { getTechnicianBySlug, getTechnicians } from "@/features/technicians/data";
+import {
+  getTechnicianBySlug,
+  getTechnicians,
+  getTechniciansForManager,
+} from "@/features/technicians/data";
 
 function makeQuery() {
   const record = (method: string) => (...args: unknown[]) => {
@@ -95,5 +99,37 @@ describe("getTechnicianBySlug", () => {
     await expect(getTechnicianBySlug("x")).resolves.toBeNull();
     mocks.result = { data: null, error: { message: "boom" } };
     await expect(getTechnicianBySlug("x")).rejects.toThrow();
+  });
+});
+
+describe("getTechniciansForManager", () => {
+  it("reads every technician with the visibility flags, no published/active filter", async () => {
+    mocks.result = {
+      data: [
+        { ...row, is_published: true, is_active: true },
+        { ...row, id: "id-2", slug: "hidden", is_published: false, is_active: true },
+        { ...row, id: "id-3", slug: "off", is_published: true, is_active: false },
+      ],
+      error: null,
+    };
+    const technicians = await getTechniciansForManager();
+    expect(mocks.calls.filter((call) => call.method === "eq")).toEqual([]);
+    const select = String(mocks.calls.find((call) => call.method === "select")?.args[0]);
+    expect(select).not.toContain("*");
+    expect(select).toContain("is_published");
+    expect(select).toContain("is_active");
+    expect(select).not.toMatch(/pending_email|profile_id|created_at|updated_at/);
+    expect(technicians.map((t) => [t.slug, t.isPublished, t.isActive])).toEqual([
+      ["ahmed", true, true],
+      ["hidden", false, true],
+      ["off", true, false],
+    ]);
+  });
+
+  it("throws on a database error and returns [] when unconfigured", async () => {
+    mocks.result = { data: null, error: { code: "XX000", message: "boom" } };
+    await expect(getTechniciansForManager()).rejects.toThrow("Could not load technicians");
+    mocks.isSupabaseConfigured.mockReturnValue(false);
+    await expect(getTechniciansForManager()).resolves.toEqual([]);
   });
 });

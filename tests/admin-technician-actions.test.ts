@@ -147,3 +147,38 @@ describe("setTechnicianVisibility", () => {
     expect(mocks.redirect).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("returning to the public directory (inline card controls)", () => {
+  it("lands back on /technicians after hide, show and delete from a card", async () => {
+    mocks.service.setTechnicianPublishedRecord.mockResolvedValue({ status: "success" });
+    await expect(
+      setTechnicianVisibility(ID, false, initial, data({ returnTo: "/technicians" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/technicians?hidden=1");
+
+    await expect(
+      setTechnicianVisibility(ID, true, initial, data({ returnTo: "/technicians" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/technicians?shown=1");
+
+    mocks.service.deleteTechnicianRecord.mockResolvedValue({ status: "success" });
+    await expect(
+      deleteTechnician(ID, initial, data({ confirm: "yes", returnTo: "/technicians" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/technicians?deleted=1");
+  });
+
+  it("ignores a tampered returnTo and lands on the admin list", async () => {
+    mocks.service.setTechnicianPublishedRecord.mockResolvedValue({ status: "success" });
+    await expect(
+      setTechnicianVisibility(ID, false, initial, data({ returnTo: "https://evil.example" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/admin/technicians?hidden=1");
+
+    mocks.service.deleteTechnicianRecord.mockResolvedValue({ status: "success" });
+    await expect(
+      deleteTechnician(ID, initial, data({ confirm: "yes", returnTo: "//evil.example" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/admin/technicians?deleted=1");
+  });
+});
