@@ -12,6 +12,9 @@ export type FakeOptions = {
   categories?: Row[];
   product_images?: Row[];
   technicians?: Row[];
+  technician_change_requests?: Row[];
+  /** Make the approve/reject RPC fail with this error. */
+  failReview?: { code: string; message: string };
   /** Existing Storage objects: a path, or a path with its bytes. */
   objects?: Array<string | { path: string; bytes: Uint8Array; size?: number }>;
   failUpload?: boolean;
@@ -39,6 +42,7 @@ export function makeFakeDb(options: FakeOptions = {}) {
     products: options.products ?? [],
     product_images: options.product_images ?? [],
     technicians: options.technicians ?? [],
+    technician_change_requests: options.technician_change_requests ?? [],
   };
   const stored = new Map<string, { bytes: Uint8Array; size: number }>();
   for (const item of options.objects ?? []) {
@@ -92,7 +96,21 @@ export function makeFakeDb(options: FakeOptions = {}) {
         if ((table === "products" || table === "technicians") && tables[table]!.some((row) => row.slug === payload.slug)) {
           return { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } };
         }
-        const row: Row = { id: nextId(), display_order: 0, ...payload };
+        const defaults: Row =
+          table === "technician_change_requests"
+            ? {
+                status: "pending",
+                description_changed: false,
+                new_description: null,
+                phone_changed: false,
+                new_phone: null,
+                photo_change: "none",
+                new_photo_path: null,
+                created_at: "2026-12-31T00:00:00Z",
+                updated_at: "2026-12-31T00:00:00Z",
+              }
+            : {};
+        const row: Row = { id: nextId(), display_order: 0, ...defaults, ...payload };
         tables[table]!.push(row);
         calls.push(`insert ${table}`);
         return { data: single ? { id: row.id } : returning ? [{ id: row.id }] : null, error: null };
@@ -121,6 +139,12 @@ export function makeFakeDb(options: FakeOptions = {}) {
       if (table === "products") {
         const ids = new Set(rows.map((row) => row.id));
         tables.product_images = tables.product_images!.filter((row) => !ids.has(row.product_id));
+      }
+      if (table === "technicians") {
+        const ids = new Set(rows.map((row) => row.id));
+        tables.technician_change_requests = tables.technician_change_requests!.filter(
+          (row) => !ids.has(row.technician_id),
+        );
       }
       calls.push(`delete ${table}`);
       return { data: returning ? rows.map((row) => ({ id: row.id })) : null, error: null };
@@ -195,9 +219,48 @@ export function makeFakeDb(options: FakeOptions = {}) {
     }),
   };
 
+  /** Mirrors approve/reject_technician_change in the migration. */
+  async function rpc(fn: string, args: { request_id?: string } = {}) {
+    calls.push(`rpc ${fn}`);
+    if (options.failReview) return { data: null, error: options.failReview };
+    const request = tables.technician_change_requests!.find((row) => row.id === args.request_id);
+    if (!request) return { data: null, error: { code: "P0002", message: "change_request_not_found" } };
+    if (request.status !== "pending") {
+      return { data: null, error: { code: "23505", message: "change_request_not_pending" } };
+    }
+    const technician = tables.technicians!.find((row) => row.id === request.technician_id);
+    if (fn === "approve_technician_change") {
+      if (!technician) return { data: null, error: { code: "P0002", message: "change_request_not_found" } };
+      const previousPhoto = (technician.photo_path as string | null) ?? null;
+      if (request.description_changed) technician.description = request.new_description;
+      if (request.phone_changed) technician.phone = request.new_phone;
+      if (request.photo_change === "replace") technician.photo_path = request.new_photo_path;
+      if (request.photo_change === "remove") technician.photo_path = null;
+      request.status = "approved";
+      const obsolete =
+        (request.photo_change === "replace" || request.photo_change === "remove") &&
+        previousPhoto &&
+        previousPhoto !== request.new_photo_path
+          ? previousPhoto
+          : null;
+      return {
+        data: [{ technician_id: request.technician_id, obsolete_photo_path: obsolete }],
+        error: null,
+      };
+    }
+    if (fn === "reject_technician_change") {
+      request.status = "rejected";
+      return {
+        data: [{ technician_id: request.technician_id, obsolete_photo_path: request.new_photo_path ?? null }],
+        error: null,
+      };
+    }
+    return { data: null, error: { code: "42883", message: `unknown function ${fn}` } };
+  }
+
   return {
-    // The service only needs these two members of the real client.
-    db: { from: builder, storage } as never,
+    // The service only needs these members of the real client.
+    db: { from: builder, storage, rpc } as never,
     tables,
     objects,
     calls,

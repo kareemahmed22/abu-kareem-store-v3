@@ -29,6 +29,7 @@ describe("server surface", () => {
       "src/features/admin-products/actions.ts",
       "src/features/admin-technicians/actions.ts",
       "src/features/auth/actions.ts",
+      "src/features/technician-change-requests/actions.ts",
       "src/features/technician-self/actions.ts",
     ]);
 
@@ -78,11 +79,12 @@ describe("server surface", () => {
       "deleteTechnicianPhoto",
       "finalizeTechnicianPhotoUpload",
       "requestTechnicianPhotoUpload",
+      "setTechnicianVisibility",
       "updateTechnician",
     ]);
     expect(source).toMatch(/await requirePermission\("technicians:manage", "\/admin"\)/);
     const bodies = source.split(/export\s+async\s+function\s+/).slice(1);
-    expect(bodies).toHaveLength(7);
+    expect(bodies).toHaveLength(8);
     for (const body of bodies) {
       const firstAwait = body.slice(body.indexOf("{")).match(/await\s+(\w+)\(/);
       expect(firstAwait?.[1]).toBe("adminClient");
@@ -94,6 +96,7 @@ describe("server surface", () => {
     expect(source).not.toMatch(/export\s+(const|let|default)/);
     expect([...source.matchAll(/export\s+(?:async\s+)?function\s+(\w+)/g)].map((match) => match[1]).sort()).toEqual([
       "abandonOwnTechnicianPhotoUpload",
+      "cancelOwnTechnicianChange",
       "deleteOwnTechnicianPhoto",
       "finalizeOwnTechnicianPhotoUpload",
       "requestOwnTechnicianPhotoUpload",
@@ -101,11 +104,27 @@ describe("server surface", () => {
     ]);
     expect(source).toMatch(/await requirePermission\("technician:self", "\/technician"\)/);
     const bodies = source.split(/export\s+async\s+function\s+/).slice(1);
-    expect(bodies).toHaveLength(5);
+    expect(bodies).toHaveLength(6);
     for (const body of bodies) {
       const firstAwait = body.slice(body.indexOf("{")).match(/await\s+(\w+)\(/);
       expect(firstAwait?.[1]).toBe("technicianClient");
     }
+  });
+
+  it("has exactly the reviewed owner-review Server Actions, owner-only", () => {
+    const source = readFileSync(
+      join(root, "features", "technician-change-requests", "actions.ts"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/export\s+(const|let|default)/);
+    expect([...source.matchAll(/export\s+(?:async\s+)?function\s+(\w+)/g)].map((match) => match[1]).sort()).toEqual([
+      "getOwnerTechnicianNotifications",
+      "reviewTechnicianChange",
+    ]);
+    // The bell probe answers owner:false to everyone else instead of
+    // redirecting off the homepage; reviewing demands the owner permission.
+    expect(source).toMatch(/hasPermission\(session\.user, "technician-changes:review"\)/);
+    expect(source).toMatch(/await requirePermission\("technician-changes:review", "\/admin"\)/);
   });
 
   it("makes every catalog Server Action authorise an active admin before doing anything", () => {

@@ -186,6 +186,58 @@ export type Database = {
         Update: { full_name?: string | null };
         Relationships: [];
       };
+      technician_change_requests: {
+        Row: {
+          id: string;
+          technician_id: string;
+          requested_by: string;
+          status: "pending" | "approved" | "rejected";
+          description_changed: boolean;
+          new_description: string | null;
+          phone_changed: boolean;
+          new_phone: string | null;
+          photo_change: "none" | "replace" | "remove";
+          new_photo_path: string | null;
+          created_at: string;
+          updated_at: string;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+        };
+        Insert: {
+          technician_id: string;
+          requested_by: string;
+          description_changed?: boolean;
+          new_description?: string | null;
+          phone_changed?: boolean;
+          new_phone?: string | null;
+          photo_change?: "none" | "replace" | "remove";
+          new_photo_path?: string | null;
+        };
+        Update: {
+          description_changed?: boolean;
+          new_description?: string | null;
+          phone_changed?: boolean;
+          new_phone?: string | null;
+          photo_change?: "none" | "replace" | "remove";
+          new_photo_path?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "technician_change_requests_technician_id_fkey";
+            columns: ["technician_id"];
+            isOneToOne: false;
+            referencedRelation: "technicians";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "technician_change_requests_requested_by_fkey";
+            columns: ["requested_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       page_views: {
         Row: {
           id: number;
@@ -218,6 +270,14 @@ export type Database = {
       set_account_access: {
         Args: { target_id: string; new_role: UserRole; new_is_active: boolean };
         Returns: AccountFunctionReturns;
+      };
+      approve_technician_change: {
+        Args: { request_id: string };
+        Returns: { technician_id: string; obsolete_photo_path: string | null }[];
+      };
+      reject_technician_change: {
+        Args: { request_id: string };
+        Returns: { technician_id: string; obsolete_photo_path: string | null }[];
       };
       owner_stats: {
         Args: Record<never, never>;

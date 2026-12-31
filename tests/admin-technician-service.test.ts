@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 import {
   createTechnicianRecord,
   deleteTechnicianRecord,
+  setTechnicianPublishedRecord,
   technicianAdminMessages as messages,
   updateTechnicianRecord,
 } from "@/features/admin-technicians/service";
@@ -177,18 +178,32 @@ describe("deleteTechnicianRecord", () => {
     expect(tables.technicians).toHaveLength(1);
   });
 
-  it("deletes a confirmed, unpublished technician", async () => {
-    const { db, tables } = makeFakeDb({ technicians: [existing()] });
+  it.each([
+    ["an unpublished", false],
+    ["a published", true],
+  ])("deletes a confirmed %s technician, photo files first", async (_label, published) => {
+    const photo = `${ID}/00000000-0000-4000-8000-0000000000f1.jpg`;
+    const proposed = `${ID}/00000000-0000-4000-8000-0000000000f2.jpg`;
+    const { db, tables, objects, calls } = makeFakeDb({
+      technicians: [existing({ is_published: published, photo_path: photo })],
+      technician_change_requests: [
+        {
+          id: "00000000-0000-4000-8000-0000000000e1",
+          technician_id: ID,
+          status: "pending",
+          photo_change: "replace",
+          new_photo_path: proposed,
+        },
+      ],
+      objects: [photo, proposed],
+    });
     const state = await deleteTechnicianRecord(db, ID, true);
     expect(state.status).toBe("success");
+    expect(calls.indexOf("storage.remove 2")).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf("storage.remove 2")).toBeLessThan(calls.indexOf("delete technicians"));
+    expect(objects.size).toBe(0);
     expect(tables.technicians).toHaveLength(0);
-  });
-
-  it("refuses to delete a published technician", async () => {
-    const { db, tables } = makeFakeDb({ technicians: [existing({ is_published: true })] });
-    const state = await deleteTechnicianRecord(db, ID, true);
-    expect(state.message).toBe(messages.deletePublished);
-    expect(tables.technicians).toHaveLength(1);
+    expect(tables.technician_change_requests).toHaveLength(0);
   });
 
   it("reports a missing technician, a bad id, and lookup or delete failures", async () => {
@@ -204,5 +219,33 @@ describe("deleteTechnicianRecord", () => {
     const state = await deleteTechnicianRecord(remove.db, ID, true);
     expect(state.status).toBe("error");
     expect(remove.tables.technicians).toHaveLength(1);
+  });
+});
+
+
+describe("setTechnicianPublishedRecord", () => {
+  it("hides a published technician without touching anything else, and shows them again", async () => {
+    const { db, tables } = makeFakeDb({
+      technicians: [existing({ is_published: true, is_active: true, name: "أحمد" })],
+    });
+    expect(await setTechnicianPublishedRecord(db, ID, false)).toMatchObject({
+      status: "success",
+      message: messages.hidden,
+    });
+    expect(tables.technicians![0]).toMatchObject({ is_published: false, is_active: true, name: "أحمد" });
+
+    expect(await setTechnicianPublishedRecord(db, ID, true)).toMatchObject({
+      status: "success",
+      message: messages.shown,
+    });
+    expect(tables.technicians![0]!.is_published).toBe(true);
+  });
+
+  it("reports a missing or malformed id instead of claiming success", async () => {
+    const { db } = makeFakeDb({ technicians: [existing()] });
+    expect((await setTechnicianPublishedRecord(db, "00000000-0000-4000-8000-0000000000ff", false)).message).toBe(
+      messages.notFound,
+    );
+    expect((await setTechnicianPublishedRecord(db, "not-a-uuid", false)).message).toBe(messages.notFound);
   });
 });

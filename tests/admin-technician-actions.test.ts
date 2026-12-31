@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     createTechnicianRecord: vi.fn(),
     updateTechnicianRecord: vi.fn(),
     deleteTechnicianRecord: vi.fn(),
+    setTechnicianPublishedRecord: vi.fn(),
   },
 }));
 
@@ -24,7 +25,12 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/features/admin-technicians/service", () => mocks.service);
 
-import { createTechnician, deleteTechnician, updateTechnician } from "@/features/admin-technicians/actions";
+import {
+  createTechnician,
+  deleteTechnician,
+  setTechnicianVisibility,
+  updateTechnician,
+} from "@/features/admin-technicians/actions";
 import { initialTechnicianFormState as initial } from "@/features/admin-technicians/types";
 
 const DB = { marker: "db" };
@@ -38,6 +44,7 @@ const calls = {
   create: () => createTechnician(initial, data()),
   update: () => updateTechnician(ID, initial, data()),
   remove: () => deleteTechnician(ID, initial, data({ confirm: "yes" })),
+  hide: () => setTechnicianVisibility(ID, false),
 };
 
 beforeEach(() => {
@@ -103,5 +110,26 @@ describe("deleteTechnician", () => {
     await expect(deleteTechnician(ID, initial, data({ confirm: "yes" }))).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.service.deleteTechnicianRecord).toHaveBeenCalledWith(DB, ID, true);
     expect(mocks.redirect).toHaveBeenCalledWith("/admin/technicians?deleted=1");
+  });
+});
+
+
+describe("setTechnicianVisibility", () => {
+  it("hides, revalidates and lands on the list with the hidden message", async () => {
+    mocks.service.setTechnicianPublishedRecord.mockResolvedValue({ status: "success" });
+    await expect(setTechnicianVisibility(ID, false)).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.service.setTechnicianPublishedRecord).toHaveBeenCalledWith(DB, ID, false);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/technicians", "layout");
+    expect(mocks.redirect).toHaveBeenCalledWith("/admin/technicians?hidden=1");
+  });
+
+  it("shows again, and does not redirect when the service refuses", async () => {
+    mocks.service.setTechnicianPublishedRecord.mockResolvedValueOnce({ status: "success" });
+    await expect(setTechnicianVisibility(ID, true)).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/admin/technicians?shown=1");
+
+    mocks.service.setTechnicianPublishedRecord.mockResolvedValueOnce({ status: "error" });
+    await setTechnicianVisibility(ID, false);
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
   });
 });

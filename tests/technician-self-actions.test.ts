@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   service: {
     updateOwnTechnicianRecord: vi.fn(),
+    cancelOwnTechnicianChangeRecord: vi.fn(),
     requestOwnTechnicianPhotoUploadRecord: vi.fn(),
     finalizeOwnTechnicianPhotoUploadRecord: vi.fn(),
     abandonOwnTechnicianPhotoUploadRecord: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock("@/features/technician-self/service", () => ({
 
 import {
   abandonOwnTechnicianPhotoUpload,
+  cancelOwnTechnicianChange,
   deleteOwnTechnicianPhoto,
   finalizeOwnTechnicianPhotoUpload,
   requestOwnTechnicianPhotoUpload,
@@ -38,6 +40,7 @@ const PATH = "00000000-0000-4000-8000-0000000000b1/00000000-0000-4000-8000-00000
 
 const calls = {
   update: () => updateOwnTechnician(initial, new FormData()),
+  cancel: () => cancelOwnTechnicianChange(),
   request: () => requestOwnTechnicianPhotoUpload({ mime: "image/jpeg", size: 10 }),
   finalize: () => finalizeOwnTechnicianPhotoUpload({ path: PATH }),
   abandon: () => abandonOwnTechnicianPhotoUpload({ path: PATH }),
@@ -75,7 +78,15 @@ describe("updateOwnTechnician", () => {
       expect.any(FormData),
     );
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/technician");
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/technicians", "layout");
+    // Nothing is published by a proposal, so the directory is not revalidated.
+    expect(mocks.revalidatePath).not.toHaveBeenCalledWith("/technicians", "layout");
+  });
+
+  it("cancels the pending proposal through the service", async () => {
+    mocks.service.cancelOwnTechnicianChangeRecord.mockResolvedValue({ status: "success" });
+    await calls.cancel();
+    expect(mocks.service.cancelOwnTechnicianChangeRecord).toHaveBeenCalledWith(DB, TECHNICIAN.id);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/technician");
   });
 });
 
@@ -123,6 +134,6 @@ describe("photo actions", () => {
     mocks.service.deleteOwnTechnicianPhotoRecord.mockResolvedValue({ status: "success" });
     await calls.remove();
     expect(mocks.service.deleteOwnTechnicianPhotoRecord).toHaveBeenCalledWith(DB, TECHNICIAN.id);
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/technicians", "layout");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/technician");
   });
 });

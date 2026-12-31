@@ -180,21 +180,28 @@ describe("delete product", () => {
       ...extra,
     });
 
-  it("needs an explicit confirmation", async () => {
-    const fake = seed(false);
-    expect(await deleteProductRecord(fake.db, PRODUCT, false)).toMatchObject({ status: "error" });
-    expect(fake.tables.products).toHaveLength(1);
-    expect(fake.calls).toEqual([]);
-  });
-
-  it("refuses to delete a published product", async () => {
-    const fake = seed(true);
-    expect(await deleteProductRecord(fake.db, PRODUCT, true)).toMatchObject({
+  it.each([
+    ["a draft", false],
+    ["a published product", true],
+  ])("needs an explicit confirmation for %s", async (_label, published) => {
+    const fake = seed(published);
+    expect(await deleteProductRecord(fake.db, PRODUCT, false)).toMatchObject({
       status: "error",
-      message: adminMessages.deletePublished,
+      message: adminMessages.confirmDelete,
     });
     expect(fake.tables.products).toHaveLength(1);
     expect(fake.objects.size).toBe(1);
+    expect(fake.calls).toEqual([]);
+  });
+
+  it("deletes a published product too, files first, then the product and its image rows", async () => {
+    const fake = seed(true);
+    expect((await deleteProductRecord(fake.db, PRODUCT, true)).status).toBe("success");
+    expect(fake.calls.indexOf("storage.remove 1")).toBeGreaterThanOrEqual(0);
+    expect(fake.calls.indexOf("storage.remove 1")).toBeLessThan(fake.calls.indexOf("delete products"));
+    expect(fake.objects.size).toBe(0);
+    expect(fake.tables.products).toHaveLength(0);
+    expect(fake.tables.product_images).toHaveLength(0);
   });
 
   it("removes the files first, then the product and its image rows", async () => {
@@ -264,8 +271,11 @@ describe("delete product", () => {
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining("unsafe image paths"), expect.any(Object));
   });
 
-  it("keeps the product and every record when its files cannot be removed", async () => {
-    const fake = seed(false, { failRemove: true });
+  it.each([
+    ["a draft", false],
+    ["a published product", true],
+  ])("keeps %s and every record when its files cannot be removed", async (_label, published) => {
+    const fake = seed(published, { failRemove: true });
     expect(await deleteProductRecord(fake.db, PRODUCT, true)).toMatchObject({
       status: "error",
       message: adminMessages.deleteFilesFailed,

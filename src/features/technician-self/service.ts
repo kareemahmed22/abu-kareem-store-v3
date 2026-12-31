@@ -1,14 +1,18 @@
 import "server-only";
 
-import {
-  abandonTechnicianPhotoUploadRecord,
-  deleteTechnicianPhotoRecord,
-  finalizeTechnicianPhotoUploadRecord,
-  requestTechnicianPhotoUploadRecord,
-  type TechnicianPhotoTicket,
-} from "@/features/admin-technicians/photo-service";
+import { requestTechnicianPhotoUploadRecord, type TechnicianPhotoTicket } from "@/features/admin-technicians/photo-service";
 import type { TechnicianPhotoState } from "@/features/admin-technicians/types";
 import { signImagePaths } from "@/features/products/image-urls";
+import {
+  abandonOwnPhotoProposal,
+  cancelOwnChange,
+  finalizeOwnPhotoProposal,
+  getOwnPendingChange,
+  requestOwnPhotoRemoval,
+  submitOwnDescriptionPhone,
+  technicianChangeMessages,
+} from "@/features/technician-change-requests/service";
+import type { OwnPendingChange } from "@/features/technician-change-requests/types";
 import { TECHNICIAN_PHOTOS_BUCKET } from "@/features/technicians/photo-rules";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -16,23 +20,15 @@ import { parseTechnicianSelfForm } from "./schema";
 import type { OwnTechnician, TechnicianSelfFormState } from "./types";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
-type DbError = { code?: string; message?: string } | null;
 
 export const technicianSelfMessages = {
   fix: "راجع الحقول المحددة ثم حاول مرة أخرى.",
-  generic: "تعذر إتمام العملية. حاول مرة أخرى بعد قليل.",
-  forbidden: "ليست لديك صلاحية لهذه العملية.",
-  notLinked:
-    "حسابك مش مربوط بسجل فني لسه. كلم مالك المحل يربط حسابك بسجل الفني من صفحة «الحسابات والصلاحيات»، وبعدها هتقدر تعدّل بياناتك وصورتك من هنا.",
-  saved: "تم حفظ بياناتك.",
+  generic: technicianChangeMessages.generic,
+  notLinked: technicianChangeMessages.notLinked,
+  submitted: technicianChangeMessages.submitted,
 } as const;
 
 const messages = technicianSelfMessages;
-
-/** Only the error class and message reach the log: never request data. */
-function logDbError(scope: string, error: DbError) {
-  console.error(`[technician-self] ${scope}`, { code: error?.code, message: error?.message });
-}
 
 const columns =
   "id, slug, name, phone, whatsapp, description, specialties, service_areas, is_active, is_published, photo_path";
@@ -54,16 +50,20 @@ type Row = {
 /**
  * The record linked to this account, or null when the owner has not linked
  * one yet. RLS returns the row only to its linked, active technician (or an
- * admin), so a forged user id still reads nothing of anyone else's.
+ * admin), so a forged user id still reads nothing of anyone else's. The
+ * pending proposal (if any) rides along for the page's status banner.
  */
-export async function getOwnTechnician(db: Db, userId: string): Promise<OwnTechnician | null> {
+export async function getOwnTechnician(
+  db: Db,
+  userId: string,
+): Promise<(OwnTechnician & { pendingChange: OwnPendingChange | null }) | null> {
   const { data, error } = await db
     .from("technicians")
     .select(columns)
     .eq("profile_id", userId)
     .maybeSingle();
   if (error) {
-    logDbError("get own technician", error);
+    console.error("[technician-self] get own technician", { code: error.code, message: error.message });
     throw new Error("Could not load the technician record");
   }
   if (!data) return null;
@@ -73,6 +73,7 @@ export async function getOwnTechnician(db: Db, userId: string): Promise<OwnTechn
     const urls = await signImagePaths(db, [row.photo_path], TECHNICIAN_PHOTOS_BUCKET);
     photoUrl = urls.get(row.photo_path) ?? null;
   }
+  const pendingChange = await getOwnPendingChange(db, row.id);
   return {
     id: row.id,
     slug: row.slug,
@@ -86,13 +87,15 @@ export async function getOwnTechnician(db: Db, userId: string): Promise<OwnTechn
     isPublished: row.is_published,
     photoPath: row.photo_path,
     photoUrl,
+    pendingChange,
   };
 }
 
 /**
- * Edit the caller's own record. The update is keyed by `profile_id`, never by
- * a technician id from the browser, and sends only the self-service columns;
- * RLS and the database trigger enforce the same limits again.
+ * Propose a new bio and phone. Nothing here writes the technician record:
+ * the proposal waits in the owner's notifications until they approve it.
+ * Only the two self-service fields are read from the form, so shop-managed
+ * fields sent along are ignored rather than applied.
  */
 export async function updateOwnTechnicianRecord(
   db: Db,
@@ -103,37 +106,24 @@ export async function updateOwnTechnicianRecord(
   if (!parsed.ok) {
     return { status: "error", message: messages.fix, fieldErrors: parsed.fieldErrors, values: parsed.values };
   }
-  const { data, values } = parsed;
+  const outcome = await submitOwnDescriptionPhone(db, userId, parsed.data);
+  return { status: outcome.status, message: outcome.message, values: parsed.values };
+}
 
-  const { data: rows, error } = await db
-    .from("technicians")
-    .update({
-      name: data.name,
-      description: data.description,
-      specialties: data.specialties,
-      service_areas: data.serviceAreas,
-    })
-    .eq("profile_id", userId)
-    .select("id");
-  if (error) {
-    logDbError("update own technician", error);
-    return {
-      status: "error",
-      message: error.code === "42501" ? messages.forbidden : messages.generic,
-      values,
-    };
-  }
-  if (!rows || rows.length === 0) {
-    return { status: "error", message: messages.notLinked, values };
-  }
-  return { status: "success", message: messages.saved, values };
+/** Withdraw the pending proposal; the published record stays as it is. */
+export async function cancelOwnTechnicianChangeRecord(
+  db: Db,
+  userId: string,
+): Promise<TechnicianSelfFormState> {
+  const outcome = await cancelOwnChange(db, userId);
+  return { status: outcome.status, message: outcome.message };
 }
 
 /**
- * Photo steps for the caller's own record. The technician id is resolved
- * from the link on every step, so the browser never names a record; the
- * shared photo service and the Storage policies then keep every file inside
- * that record's folder.
+ * Photo steps for the caller's own record. The ticket is the admin's shared
+ * one (the file lands in the record's own folder), but finalizing and
+ * deleting only change the pending proposal: the published photo stays
+ * visible until the owner approves.
  */
 async function ownTechnicianId(db: Db, userId: string): Promise<string | null> {
   const { data, error } = await db
@@ -142,7 +132,7 @@ async function ownTechnicianId(db: Db, userId: string): Promise<string | null> {
     .eq("profile_id", userId)
     .maybeSingle();
   if (error) {
-    logDbError("resolve own technician", error);
+    console.error("[technician-self] resolve own technician", { code: error.code, message: error.message });
     return null;
   }
   return data?.id ?? null;
@@ -163,9 +153,7 @@ export async function finalizeOwnTechnicianPhotoUploadRecord(
   userId: string,
   input: unknown,
 ): Promise<TechnicianPhotoState> {
-  const technicianId = await ownTechnicianId(db, userId);
-  if (!technicianId) return { status: "error", message: messages.notLinked, count: 0 };
-  return finalizeTechnicianPhotoUploadRecord(db, technicianId, input);
+  return finalizeOwnPhotoProposal(db, userId, input);
 }
 
 export async function abandonOwnTechnicianPhotoUploadRecord(
@@ -173,16 +161,12 @@ export async function abandonOwnTechnicianPhotoUploadRecord(
   userId: string,
   input: unknown,
 ): Promise<TechnicianPhotoState> {
-  const technicianId = await ownTechnicianId(db, userId);
-  if (!technicianId) return { status: "error", message: messages.notLinked, count: 0 };
-  return abandonTechnicianPhotoUploadRecord(db, technicianId, input);
+  return abandonOwnPhotoProposal(db, userId, input);
 }
 
 export async function deleteOwnTechnicianPhotoRecord(
   db: Db,
   userId: string,
 ): Promise<TechnicianPhotoState> {
-  const technicianId = await ownTechnicianId(db, userId);
-  if (!technicianId) return { status: "error", message: messages.notLinked, count: 0 };
-  return deleteTechnicianPhotoRecord(db, technicianId);
+  return requestOwnPhotoRemoval(db, userId);
 }

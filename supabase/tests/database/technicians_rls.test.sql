@@ -45,8 +45,8 @@ select ok(not (
   or has_column_privilege('authenticated', 'public.technicians', 'created_at', 'insert, update')
   or has_column_privilege('authenticated', 'public.technicians', 'updated_at', 'insert, update')),
   'authenticated: id and timestamps are server-controlled');
-select is((select count(*)::int from pg_policies where tablename = 'technicians'), 4,
-  'exactly four policies exist (public, admin, technician self read, technician self update)');
+select is((select count(*)::int from pg_policies where tablename = 'technicians'), 3,
+  'exactly three policies exist (public, admin, technician self read)');
 select is((select is_published from public.technicians where slug = 'pgtap-published'), true,
   'a published fixture exists');
 

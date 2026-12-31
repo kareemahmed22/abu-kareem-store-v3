@@ -64,8 +64,8 @@ select is(
      and p.proname in ('is_active_technician', 'list_accounts', 'grant_admin_by_email',
                        'grant_technician_by_email', 'set_account_access')),
   0, 'security definer functions pin an empty search_path');
-select is((select count(*)::int from pg_policies where tablename = 'technicians'), 4,
-  'exactly four policies exist on technicians');
+select is((select count(*)::int from pg_policies where tablename = 'technicians'), 3,
+  'exactly three policies exist on technicians (public, admin, technician self read)');
 
 -- Owner grants the technician role -------------------------------------------
 set local role authenticated;
@@ -162,39 +162,42 @@ select is((select count(*)::int from public.technicians where slug = 'techacct-l
   'the technician reads their own draft, deactivated record');
 select is((select count(*)::int from public.technicians where slug like 'techacct-free%'), 0,
   'the technician cannot read another draft record');
+-- Direct self-edits are closed: proposals go through change requests and
+-- the owner's approval, so every update below matches no rows and the
+-- record (name, bio, phone, photo, publication) stays exactly as it was.
 select lives_ok(
   $$ update public.technicians
      set name = 'Linked tech renamed', description = 'About me',
          specialties = array['Receivers', 'Screens'], service_areas = array['Cairo', 'Zagazig'],
          photo_path = '00000000-0000-4000-8000-000000000b01/00000000-0000-4000-8000-0000000000f1.jpg'
      where id = '00000000-0000-4000-8000-000000000b01' $$,
-  'the technician edits name, description, tags and photo of their own record');
+  'a technician direct edit matches no rows');
 select is((select name from public.technicians where slug = 'techacct-linked'),
-  'Linked tech renamed', 'the edit is saved');
-select throws_ok(
+  'Linked tech', 'the name is unchanged without owner approval');
+select lives_ok(
   $$ update public.technicians set slug = 'hacked'
      where id = '00000000-0000-4000-8000-000000000b01' $$,
-  '42501', 'technician_columns_protected', 'the technician cannot change the slug');
-select throws_ok(
+  'a technician slug update matches no rows');
+select lives_ok(
   $$ update public.technicians set phone = '01512345678'
      where id = '00000000-0000-4000-8000-000000000b01' $$,
-  '42501', 'technician_columns_protected', 'the technician cannot change the phone');
-select throws_ok(
+  'a technician phone update matches no rows (it needs a change request)');
+select lives_ok(
   $$ update public.technicians set whatsapp = '01512345678'
      where id = '00000000-0000-4000-8000-000000000b01' $$,
-  '42501', 'technician_columns_protected', 'the technician cannot change WhatsApp');
-select throws_ok(
+  'a technician WhatsApp update matches no rows');
+select lives_ok(
   $$ update public.technicians set is_published = true
      where id = '00000000-0000-4000-8000-000000000b01' $$,
-  '42501', 'technician_columns_protected', 'the technician cannot publish themselves');
-select throws_ok(
+  'a technician cannot publish themselves');
+select lives_ok(
   $$ update public.technicians set is_active = true
      where id = '00000000-0000-4000-8000-000000000b01' $$,
-  '42501', 'technician_columns_protected', 'the technician cannot activate their record');
-select throws_ok(
+  'a technician cannot activate their record');
+select lives_ok(
   $$ update public.technicians set sort_order = 0
      where id = '00000000-0000-4000-8000-000000000b01' $$,
-  '42501', 'technician_columns_protected', 'the technician cannot change the sort order');
+  'a technician sort order update matches no rows');
 select throws_ok(
   $$ update public.technicians set profile_id = null
      where id = '00000000-0000-4000-8000-000000000b01' $$,
@@ -207,16 +210,16 @@ select lives_ok(
   $$ delete from public.technicians where id = '00000000-0000-4000-8000-000000000b01' $$,
   'a technician delete matches no rows');
 
--- Even with a widened grant, the trigger refuses unlinking.
+-- Even with a widened grant, there is no update policy for a technician.
 reset role;
 grant update (profile_id) on table public.technicians to authenticated;
 set local role authenticated;
 set local request.jwt.claims =
   '{"sub": "00000000-0000-4000-8000-0000000000d3", "role": "authenticated"}';
-select throws_ok(
+select lives_ok(
   $$ update public.technicians set profile_id = null
      where id = '00000000-0000-4000-8000-000000000b01' $$,
-  '42501', 'technician_columns_protected', 'the trigger refuses unlinking even with a widened grant');
+  'unlinking matches no rows even with a widened grant');
 reset role;
 revoke update (profile_id) on table public.technicians from authenticated;
 select is((select count(*)::int from public.technicians

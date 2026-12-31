@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-import { updateOwnTechnician } from "../actions";
+import { cancelOwnTechnicianChange, updateOwnTechnician } from "../actions";
 import type { TechnicianSelfField, TechnicianSelfFormValues } from "../schema";
 import { initialTechnicianSelfFormState } from "../types";
 
@@ -64,63 +64,92 @@ function Field({
   );
 }
 
-/** The linked technician edits their own name, description, specialties and areas. */
-export function TechnicianSelfForm({ defaults }: { defaults: TechnicianSelfFormValues }) {
+/**
+ * The linked technician proposes a new bio and phone. Submitting sends the
+ * proposal to the owner; the published values stay until they approve. When
+ * a proposal is already waiting, the form starts from it and can withdraw it.
+ */
+export function TechnicianSelfForm({
+  defaults,
+  hasPendingChange,
+}: {
+  defaults: TechnicianSelfFormValues;
+  hasPendingChange: boolean;
+}) {
   const [state, formAction, pending] = useActionState(
     updateOwnTechnician,
     initialTechnicianSelfFormState,
   );
+  const [cancelState, cancelAction, cancelPending] = useActionState(
+    cancelOwnTechnicianChange,
+    initialTechnicianSelfFormState,
+  );
   const values = state.values ?? defaults;
   const errors = state.fieldErrors ?? {};
+  const message = cancelState.message ?? state.message;
+  const messageIsError = cancelState.message
+    ? cancelState.status === "error"
+    : state.status === "error";
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-5">
-      {state.message && (
+    <div className="flex flex-col gap-5">
+      {message && (
         <p
-          role={state.status === "error" ? "alert" : "status"}
+          role={messageIsError ? "alert" : "status"}
           className={
-            state.status === "error"
+            messageIsError
               ? "rounded-md border border-destructive p-3 text-sm font-bold text-destructive"
               : "rounded-md border border-primary p-3 text-sm font-bold text-primary"
           }
         >
-          {state.message}
+          {message}
         </p>
       )}
 
-      <fieldset disabled={pending} className="flex flex-col gap-5">
-        <Field name="name" label="اسمك" required error={errors.name}>
-          {(props) => <Input {...props} defaultValue={values.name} maxLength={100} autoComplete="name" />}
-        </Field>
+      <form action={formAction} noValidate className="flex flex-col gap-5">
+        <fieldset disabled={pending || cancelPending} className="flex flex-col gap-5">
+          <Field
+            name="description"
+            label="نبذة عنك"
+            hint="دي النبذة اللي هتظهر في صفحتك بعد موافقة مالك المحل."
+            error={errors.description}
+          >
+            {(props) => <Textarea {...props} defaultValue={values.description} maxLength={1000} />}
+          </Field>
 
-        <Field
-          name="specialties"
-          label="التخصصات"
-          required
-          hint="تخصص في كل سطر (حتى 10)."
-          error={errors.specialties}
-        >
-          {(props) => <Textarea {...props} defaultValue={values.specialties} rows={4} />}
-        </Field>
+          <Field
+            name="phone"
+            label="رقم تليفونك"
+            required
+            hint="رقم موبايل مصري، مثل 01012345678. هيتغيّر في الموقع بعد موافقة مالك المحل."
+            error={errors.phone}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                defaultValue={values.phone}
+                maxLength={20}
+                autoComplete="tel"
+                inputMode="tel"
+                dir="ltr"
+                className="text-end"
+              />
+            )}
+          </Field>
+        </fieldset>
 
-        <Field
-          name="serviceAreas"
-          label="مناطق الخدمة"
-          required
-          hint="منطقة في كل سطر (حتى 10)."
-          error={errors.serviceAreas}
-        >
-          {(props) => <Textarea {...props} defaultValue={values.serviceAreas} rows={3} />}
-        </Field>
+        <Button type="submit" size="lg" disabled={pending || cancelPending} className="w-fit">
+          {pending ? "جارٍ الإرسال…" : "إرسال التعديل للموافقة"}
+        </Button>
+      </form>
 
-        <Field name="description" label="نبذة عنك" error={errors.description}>
-          {(props) => <Textarea {...props} defaultValue={values.description} maxLength={1000} />}
-        </Field>
-      </fieldset>
-
-      <Button type="submit" size="lg" disabled={pending} className="w-fit">
-        {pending ? "جارٍ الحفظ…" : "حفظ بياناتي"}
-      </Button>
-    </form>
+      {hasPendingChange && (
+        <form action={cancelAction}>
+          <Button type="submit" variant="outline" disabled={pending || cancelPending} className="w-fit">
+            {cancelPending ? "جارٍ الإلغاء…" : "إلغاء طلب التعديل اللي في الانتظار"}
+          </Button>
+        </form>
+      )}
+    </div>
   );
 }

@@ -27,6 +27,14 @@ describe("role permissions", () => {
     }
   });
 
+  it("lets only the active owner review technician change requests", () => {
+    expect(hasPermission(user("owner"), "technician-changes:review")).toBe(true);
+    expect(hasPermission(user("owner", false), "technician-changes:review")).toBe(false);
+    for (const role of ["admin", "staff", "technician", "customer"] as const) {
+      expect(hasPermission(user(role), "technician-changes:review")).toBe(false);
+    }
+  });
+
   it("lets only an active owner or admin manage technicians", () => {
     expect(hasPermission(user("owner"), "technicians:manage")).toBe(true);
     expect(hasPermission(user("admin"), "technicians:manage")).toBe(true);

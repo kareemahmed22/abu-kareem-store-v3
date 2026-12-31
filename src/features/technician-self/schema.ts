@@ -1,16 +1,17 @@
 import {
   MAX_DESCRIPTION_LENGTH,
-  MAX_NAME_LENGTH,
-  parseTags,
   technicianMessages,
 } from "@/features/admin-technicians/schema";
+import { normalizeEgyptianMobile } from "@/features/technicians/contact";
 
 /**
- * What a linked technician may edit about themselves. Everything else on the
- * record (slug, phone, WhatsApp, activation, publication, sort order, the
- * link itself) stays with the shop; the database trigger refuses it too.
+ * What a linked technician may propose changing about themselves: their bio
+ * and phone here, their photo beside it. Nothing is published directly --
+ * every proposal waits for the owner's approval -- and the name,
+ * specialties, service areas and everything else stay with the shop. The
+ * database refuses direct writes too (see the change-requests migration).
  */
-export const technicianSelfFields = ["name", "description", "specialties", "serviceAreas"] as const;
+export const technicianSelfFields = ["description", "phone"] as const;
 
 export type TechnicianSelfField = (typeof technicianSelfFields)[number];
 export type TechnicianSelfFormValues = Record<TechnicianSelfField, string>;
@@ -33,10 +34,8 @@ export function readTechnicianSelfValues(
 }
 
 export type ParsedTechnicianSelf = {
-  name: string;
   description: string | null;
-  specialties: string[];
-  serviceAreas: string[];
+  phone: string;
 };
 
 export type TechnicianSelfParse =
@@ -50,46 +49,26 @@ export function parseTechnicianSelfForm(
   const errors: TechnicianSelfFieldErrors = {};
   const m = technicianMessages;
 
-  const name = values.name.trim().replace(/\s+/g, " ");
-  if (!name) errors.name = m.nameRequired;
-  else if (Array.from(name).length > MAX_NAME_LENGTH) errors.name = m.nameTooLong;
-
   const description = values.description.trim();
   if (Array.from(description).length > MAX_DESCRIPTION_LENGTH) {
     errors.description = m.descriptionTooLong;
   }
 
-  const specialties = parseTags(values.specialties);
-  if (!specialties.ok) {
-    errors.specialties =
-      specialties.reason === "empty"
-        ? m.specialtiesRequired
-        : specialties.reason === "too-many"
-          ? m.specialtiesTooMany
-          : m.tagTooLong;
-  }
-  const areas = parseTags(values.serviceAreas);
-  if (!areas.ok) {
-    errors.serviceAreas =
-      areas.reason === "empty"
-        ? m.serviceAreasRequired
-        : areas.reason === "too-many"
-          ? m.serviceAreasTooMany
-          : m.tagTooLong;
+  let phone = "";
+  if (!values.phone.trim()) errors.phone = m.phoneRequired;
+  else {
+    const normalized = normalizeEgyptianMobile(values.phone);
+    if (normalized) phone = normalized;
+    else errors.phone = m.phoneInvalid;
   }
 
-  if (Object.keys(errors).length > 0 || !specialties.ok || !areas.ok) {
+  if (Object.keys(errors).length > 0) {
     return { ok: false, fieldErrors: errors, values };
   }
 
   return {
     ok: true,
     values,
-    data: {
-      name,
-      description: description || null,
-      specialties: specialties.items,
-      serviceAreas: areas.items,
-    },
+    data: { description: description || null, phone },
   };
 }
