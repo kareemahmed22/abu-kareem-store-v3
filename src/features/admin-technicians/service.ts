@@ -8,7 +8,7 @@ import { isTechnicianPhotoPath, TECHNICIAN_PHOTOS_BUCKET } from "@/features/tech
 import type { createClient } from "@/lib/supabase/server";
 
 import { type TechnicianFieldErrors, type TechnicianFormValues, parseTechnicianForm, slugify } from "./schema";
-import type { TechnicianFormState } from "./types";
+import type { TechnicianFormState, TechnicianLinkStatus } from "./types";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 type DbError = { code?: string; message?: string } | null;
@@ -23,6 +23,26 @@ export const technicianAdminMessages = {
   confirmDelete: "أكّد الحذف النهائي أولًا.",
   hidden: "تم إخفاء الفني من العرض.",
   shown: "تم إظهار الفني في العرض.",
+  emailPendingTaken:
+    "الإيميل ده محفوظ كربط معلّق لفني تاني بالفعل. راجع قائمة الفنيين، أو اكتب إيميلًا مختلفًا.",
+  emailAccountLinked:
+    "الحساب صاحب الإيميل ده مربوط بسجل فني تاني بالفعل، فلا يمكن ربطه هنا.",
+  emailRecordLinked:
+    "الفني ده مربوط بحساب بالفعل، فلا يمكن تغيير إيميله من هنا. تغيير الحساب أو فك الربط من صفحة «الحسابات والصلاحيات» للمالك.",
+  emailSelf: "ده إيميل حسابك أنت، فلا يمكن ربطه بسجل فني.",
+  emailShopAccount:
+    "الإيميل ده حساب مالك أو مدير محل، فلا يمكن تحويله لفني من هنا. غيّر دوره من صفحة «الحسابات والصلاحيات» الأول لو ده قصدك.",
+  emailInactive:
+    "الحساب صاحب الإيميل ده موقوف. فعّله من صفحة «الحسابات والصلاحيات» الأول، وبعدين اربطه.",
+  emailInvalid: "اكتب بريدًا إلكترونيًا صحيحًا، أو اتركه فارغًا.",
+  createdLinked: "تمت إضافة الفني وربط حسابه، وبقى دوره فني على طول.",
+  createdPending:
+    "تمت إضافة الفني، وإيميله محفوظ كربط معلّق: أول ما يسجل بنفس الإيميل هيتربط تلقائيًا وياخد دور فني.",
+  createdNone: "تمت إضافة الفني من غير حساب. تقدر تضيف إيميله في أي وقت عشان يتربط بحسابه.",
+  savedLinked: "تم حفظ التغييرات، وحساب الفني مربوط.",
+  savedPending:
+    "تم حفظ التغييرات. الإيميل محفوظ كربط معلّق: أول ما الفني يسجل بنفس الإيميل هيتربط تلقائيًا.",
+  linkFailedAfterSave: "اتحفظت بيانات الفني، بس ربط الحساب ما تمش.",
 } as const;
 
 /** Only the error class and message reach the log: never request data (phone numbers included). */
@@ -48,14 +68,74 @@ function dbFailure(scope: string, error: DbError, values?: TechnicianFormValues)
   return failure(values, {}, messages.generic);
 }
 
+/**
+ * The link RPCs refuse with stable machine messages; map them to the email
+ * field, never echo them. Returns null when the error is not a link refusal.
+ */
+function linkFailure(
+  scope: string,
+  error: DbError,
+  values?: TechnicianFormValues,
+): TechnicianFormState | null {
+  const code = error?.message ?? "";
+  const emailError = (message: string) => failure(values, { email: message }, messages.fix);
+  if (code.includes("pending_email_taken") || code.includes("technicians_pending_email_key")) {
+    logDbError(scope, error);
+    return emailError(messages.emailPendingTaken);
+  }
+  if (code.includes("account_already_linked") || code.includes("technicians_profile_id_key")) {
+    logDbError(scope, error);
+    return emailError(messages.emailAccountLinked);
+  }
+  if (code.includes("technician_already_linked")) {
+    logDbError(scope, error);
+    return emailError(messages.emailRecordLinked);
+  }
+  if (code.includes("cannot_modify_self")) {
+    logDbError(scope, error);
+    return emailError(messages.emailSelf);
+  }
+  if (code.includes("cannot_modify_owner") || code.includes("account_is_admin")) {
+    logDbError(scope, error);
+    return emailError(messages.emailShopAccount);
+  }
+  if (code.includes("account_inactive")) {
+    logDbError(scope, error);
+    return emailError(messages.emailInactive);
+  }
+  if (code.includes("email_invalid")) {
+    logDbError(scope, error);
+    return emailError(messages.emailInvalid);
+  }
+  if (code.includes("technician_not_found")) {
+    logDbError(scope, error);
+    return failure(values, {}, messages.notFound);
+  }
+  return null;
+}
+
+const linkRowSchema = z.object({
+  technician_id: z.uuid(),
+  link_status: z.enum(["linked", "pending", "none"]),
+});
+
 function slugCandidates(name: string) {
   const base = slugify(name) || "technician";
   const suffix = () => randomUUID().slice(0, 4);
   return [base, `${base}-${suffix()}`, `${base}-${suffix()}`, `${base}-${randomUUID().slice(0, 8)}`];
 }
 
-export type CreateTechnicianResult = { ok: true; id: string } | { ok: false; state: TechnicianFormState };
+export type CreateTechnicianResult =
+  | { ok: true; id: string; linkStatus: TechnicianLinkStatus }
+  | { ok: false; state: TechnicianFormState };
 
+/**
+ * Create the record and its account link in one RPC transaction: a confirmed
+ * account with the typed email is linked and given the technician role at
+ * once, an unregistered email is saved as a pending link the registration
+ * trigger claims later, and a refused link leaves no half-added record.
+ * Owner and manager both pass the RPC's active-admin check.
+ */
 export async function createTechnicianRecord(db: Db, source: FormData): Promise<CreateTechnicianResult> {
   const parsed = parseTechnicianForm(source);
   if (!parsed.ok) return { ok: false, state: failure(parsed.values, parsed.fieldErrors, messages.fix) };
@@ -63,24 +143,29 @@ export async function createTechnicianRecord(db: Db, source: FormData): Promise<
 
   // A typed slug is used as given; otherwise try generated ones until one is free.
   for (const slug of data.slug ? [data.slug] : slugCandidates(data.name)) {
-    const { data: row, error } = await db
-      .from("technicians")
-      .insert({
-        name: data.name,
-        slug,
-        phone: data.phone,
-        whatsapp: data.whatsapp,
-        description: data.description,
-        specialties: data.specialties,
-        service_areas: data.serviceAreas,
-        is_active: data.isActive,
-        is_published: data.isPublished,
-        sort_order: data.sortOrder,
-      })
-      .select("id")
-      .single();
-    if (!error && row) return { ok: true, id: row.id };
-    if (error?.code === "23505") {
+    const { data: rows, error } = await db.rpc("create_technician_with_account_link", {
+      p_name: data.name,
+      p_slug: slug,
+      p_phone: data.phone,
+      p_whatsapp: data.whatsapp,
+      p_description: data.description,
+      p_specialties: data.specialties,
+      p_service_areas: data.serviceAreas,
+      p_is_published: data.isPublished,
+      p_email: data.email,
+    });
+    if (!error) {
+      const row = z.array(linkRowSchema).safeParse(rows ?? []);
+      if (row.success && row.data[0]) {
+        return { ok: true, id: row.data[0].technician_id, linkStatus: row.data[0].link_status };
+      }
+      logDbError("create technician: unexpected rpc result", null);
+      return { ok: false, state: failure(values, {}, messages.generic) };
+    }
+    const link = linkFailure("create technician link", error, values);
+    if (link) return { ok: false, state: link };
+    if (error.code === "23505") {
+      // The only unique left is the slug.
       if (data.slug) return { ok: false, state: failure(values, { slug: messages.slugTaken }, messages.fix) };
       continue;
     }
@@ -116,7 +201,32 @@ export async function updateTechnicianRecord(db: Db, id: string, source: FormDat
   if (error) return dbFailure("update technician", error, values);
   if (!rows || rows.length === 0) return failure(values, {}, messages.notFound);
 
-  return { status: "success", message: messages.saved, values };
+  // The account email goes through its own guarded RPC: link a confirmed
+  // account now, save a pending email, or clear it. Re-saving a linked
+  // technician's own email is a no-op inside the RPC.
+  const { data: linkRows, error: linkError } = await db.rpc("set_technician_account_email", {
+    p_technician_id: id,
+    p_email: data.email,
+  });
+  if (linkError) {
+    const link = linkFailure("update technician link", linkError, values);
+    if (link) return { ...link, message: `${messages.linkFailedAfterSave} ${link.fieldErrors?.email ?? ""}`.trim() };
+    return dbFailure("update technician link", linkError, values);
+  }
+  const row = z.array(linkRowSchema).safeParse(linkRows ?? []);
+  const linkStatus = row.success ? (row.data[0]?.link_status ?? "none") : "none";
+
+  return {
+    status: "success",
+    message:
+      linkStatus === "linked"
+        ? messages.savedLinked
+        : linkStatus === "pending"
+          ? messages.savedPending
+          : messages.saved,
+    values,
+    linkStatus,
+  };
 }
 
 /**

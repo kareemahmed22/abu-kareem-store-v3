@@ -17,7 +17,7 @@ export function ContactCta() {
         <div data-reveal className="theme-dark bg-signal-arcs relative flex flex-col items-start justify-between gap-5 overflow-hidden rounded-[1.75rem] border border-amber-300/25 p-6 text-foreground shadow-raised sm:gap-6 sm:rounded-[2rem] sm:p-12 md:flex-row md:items-center">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-24 end-0 size-64 rounded-full bg-amber-400/15 blur-3xl"
+            className="pointer-events-none absolute -top-24 end-0 size-64 rounded-full bg-[radial-gradient(closest-side,rgb(251_191_36/0.18),transparent)]"
           />
           <div className="relative">
             <h2 id="contact-cta-title" className="text-section">

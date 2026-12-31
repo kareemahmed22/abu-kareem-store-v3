@@ -87,7 +87,7 @@ export function ShareSiteButton({ className }: { className?: string }) {
         aria-label="انسخ رابط الموقع"
         className={cn(
           pill,
-          "border border-white/25 bg-white/5 backdrop-blur transition-colors hover:border-signal/60",
+          "border border-white/25 bg-white/10 transition-colors hover:border-signal/60",
           copied && "border-emerald-400/70 text-emerald-300",
         )}
       >

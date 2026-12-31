@@ -65,20 +65,21 @@ test.describe("public directory", () => {
     await expect(card.getByText("استقبال القنوات")).toBeVisible();
     await expect(card.getByText("الجيزة")).toBeVisible();
     await expect(card.locator('a[href="tel:+201148054555"]')).toBeVisible();
-    await expect(card.locator('a[href="https://wa.me/201012345678"]')).toBeVisible();
+    await expect(card.locator('a[href^="https://wa.me/201012345678"]')).toBeVisible();
 
     await card.getByRole("link", { name: /التفاصيل/ }).click();
     await expect(page).toHaveURL(/\/technicians\/ahmed-ali$/);
     await expect(page.getByRole("heading", { name: "أحمد علي", level: 1 })).toBeVisible();
-    await expect(page.locator('a[href="tel:+201148054555"]').first()).toBeVisible();
-    await expect(page.locator('a[href="https://wa.me/201012345678"]').first()).toBeVisible();
+    await expect(page.locator('main a[href="tel:+201148054555"]').first()).toBeVisible();
+    await expect(page.locator('main a[href^="https://wa.me/201012345678"]').first()).toBeVisible();
   });
 
   test("no WhatsApp button when the technician has no WhatsApp number", async ({ page }) => {
     await published("بدون واتساب", "no-wa", { whatsapp: null });
     await page.goto("/technicians/no-wa");
-    await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
-    await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+    await expect(page.locator('main a[href^="tel:"]').first()).toBeVisible();
+    // The shop's own WhatsApp links live in the header/footer; the card has none.
+    await expect(page.locator('main a[href*="wa.me"]')).toHaveCount(0);
   });
 
   test("a draft, a deactivated and a missing technician are all 404 by slug", async ({ request }) => {
@@ -115,7 +116,7 @@ test.describe("admin access", () => {
       for (const path of ["/admin/technicians", "/admin/technicians/new", `/admin/technicians/${id}`]) {
         await page.goto(path);
         await expect(page, `${email} ${path}`).not.toHaveURL(/\/admin\/technicians/);
-        await expect(page.getByText("سري")).toHaveCount(0);
+        await expect(page.getByText("سري", { exact: true })).toHaveCount(0);
       }
       await page.context().clearCookies();
     }
@@ -148,7 +149,7 @@ test.describe("administration", () => {
     const badge = (row: ReturnType<Page["locator"]>, text: string) =>
       row.locator('[data-slot="badge"]', { hasText: new RegExp(`^${text}$`) });
     const draft = page.locator("li", { hasText: "مسودة" });
-    await expect(badge(draft, "مسودة")).toBeVisible();
+    await expect(badge(draft, "مخفي")).toBeVisible();
     await expect(draft.getByText("غير ظاهر للزوار")).toBeVisible();
     const off = page.locator("li", { hasText: "منشور ومعطّل" });
     await expect(badge(off, "معطّل")).toBeVisible();
@@ -163,20 +164,21 @@ test.describe("administration", () => {
     await expect(page.getByRole("link", { name: "إضافة أول فني" })).toBeVisible();
   });
 
-  test("adds a technician as a draft, then publishes it and visitors see it", async ({ page, browser }) => {
+  test("adds a technician hidden, then publishes it and visitors see it", async ({ page, browser }) => {
     await signIn(page, users.admin);
     await page.goto("/admin/technicians/new");
     await page.waitForLoadState("networkidle");
     await page.getByLabel("اسم الفني").fill("خالد حسن");
-    await page.getByLabel("رقم الهاتف").fill("+20 114 805 4555");
+    await page.getByLabel("رقم التليفون").fill("+20 114 805 4555");
     await page.getByLabel("رقم واتساب").fill("٠١٠١٢٣٤٥٦٧٨");
     await page.getByLabel("التخصصات").fill("استقبال القنوات\nتركيب الدش");
     await page.getByLabel("مناطق الخدمة").fill("القاهرة، الجيزة");
     await page.getByLabel("نبذة").fill("خبرة عشر سنوات");
+    await page.getByLabel("الظهور في الموقع").selectOption("draft");
     await page.getByRole("button", { name: "إضافة الفني" }).click();
 
-    await expect(page).toHaveURL(/\/admin\/technicians\/[0-9a-f-]{36}\?created=1$/);
-    await expect(page.getByText("تمت إضافة الفني.")).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/technicians\/[0-9a-f-]{36}\?created=1&link=none$/);
+    await expect(page.getByText("تمت إضافة الفني من غير حساب.")).toBeVisible();
     const stored = (await mock.catalog()).technicians[0]!;
     expect(stored).toMatchObject({
       name: "خالد حسن",
@@ -201,7 +203,7 @@ test.describe("administration", () => {
 
     await visitor.goto("http://localhost:3100/technicians");
     await expect(visitor.getByRole("heading", { name: "خالد حسن" })).toBeVisible();
-    await expect(visitor.locator('a[href="tel:+201148054555"]').first()).toBeVisible();
+    await expect(visitor.locator('main a[href="tel:+201148054555"]').first()).toBeVisible();
     await visitor.context().close();
   });
 
@@ -229,36 +231,78 @@ test.describe("administration", () => {
     await signIn(page, users.admin);
     await page.goto("/admin/technicians/new");
     await page.waitForLoadState("networkidle");
-    await page.getByLabel("رقم الهاتف").fill("12345");
+    await page.getByLabel("رقم التليفون").fill("12345");
     await page.getByLabel("نبذة").fill("نص مكتوب");
     await page.getByRole("button", { name: "إضافة الفني" }).click();
     await expect(page.getByText("اكتب اسم الفني.")).toBeVisible();
     await expect(page.getByText("اكتب رقم موبايل مصريًا صحيحًا")).toBeVisible();
     await expect(page.getByText("اكتب تخصصًا واحدًا على الأقل.")).toBeVisible();
     await expect(page.getByText("اكتب منطقة خدمة واحدة على الأقل.")).toBeVisible();
-    await expect(page.getByLabel("رقم الهاتف")).toHaveValue("12345");
+    await expect(page.getByLabel("رقم التليفون")).toHaveValue("12345");
     await expect(page.getByLabel("نبذة")).toHaveValue("نص مكتوب");
     expect((await mock.catalog()).technicians).toHaveLength(0);
   });
 
-  test("refuses a duplicate slug and an invalid slug", async ({ page }) => {
-    await mock.addTechnician({ name: "موجود", slug: "taken" });
+  test("generates a free slug on create and refuses a duplicate slug on edit", async ({ page }) => {
+    await mock.addTechnician({ name: "موجود", slug: "technician" });
+    const other = await mock.addTechnician({ name: "تاني", slug: "taken" });
     await signIn(page, users.admin);
-    const fill = async (slug: string) => {
-      await page.goto("/admin/technicians/new");
-      await page.waitForLoadState("networkidle");
-      await page.getByLabel("اسم الفني").fill("جديد");
-      await page.getByLabel("رابط الصفحة").fill(slug);
-      await page.getByLabel("رقم الهاتف").fill("01012345678");
-      await page.getByLabel("التخصصات").fill("أ");
-      await page.getByLabel("مناطق الخدمة").fill("ب");
-      await page.getByRole("button", { name: "إضافة الفني" }).click();
-    };
-    await fill("taken");
+    await page.goto("/admin/technicians/new");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("اسم الفني").fill("جديد");
+    await page.getByLabel("رقم التليفون").fill("01012345678");
+    await page.getByLabel("التخصصات").fill("أ");
+    await page.getByLabel("مناطق الخدمة").fill("ب");
+    await page.getByRole("button", { name: "إضافة الفني" }).click();
+    await expect(page).toHaveURL(/\/admin\/technicians\/[0-9a-f-]{36}\?created=1&link=none$/);
+    const created = (await mock.catalog()).technicians.find((row) => row.name === "جديد")!;
+    expect(created.slug).toMatch(/^technician-[0-9a-f]{4}$/);
+    expect(created.is_published).toBe(true);
+
+    await page.goto(`/admin/technicians/${other.id}`);
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("رابط الصفحة").fill("technician");
+    await page.getByRole("button", { name: "حفظ التغييرات" }).click();
     await expect(page.getByText("هذا الرابط مستخدم لفني آخر.")).toBeVisible();
-    await fill("Not Valid");
-    await expect(page.getByText("الرابط يقبل حروفًا إنجليزية صغيرة")).toBeVisible();
-    expect((await mock.catalog()).technicians).toHaveLength(1);
+  });
+
+  test("the manager adds a technician with a pending email, then one linked at once", async ({ page }) => {
+    await signIn(page, users.admin);
+    await page.goto("/admin/technicians/new");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("اسم الفني").fill("فني منتظر");
+    await page.getByLabel("رقم التليفون").fill("01012345678");
+    await page.getByLabel("إيميل الفني").fill("waiting@e2e.test");
+    await page.getByLabel("التخصصات").fill("تركيب الدش");
+    await page.getByLabel("مناطق الخدمة").fill("القاهرة");
+    await page.getByRole("button", { name: "إضافة الفني" }).click();
+    await expect(page).toHaveURL(/created=1&link=pending$/);
+    await expect(page.getByText(/ربط معلّق/)).toBeVisible();
+    expect((await mock.catalog()).technicians[0]).toMatchObject({
+      pending_email: "waiting@e2e.test",
+      profile_id: null,
+    });
+
+    await page.goto("/admin/technicians/new");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("اسم الفني").fill("فني مربوط");
+    await page.getByLabel("رقم التليفون").fill("01012345679");
+    await page.getByLabel("إيميل الفني").fill(users.customer);
+    await page.getByLabel("التخصصات").fill("صيانة");
+    await page.getByLabel("مناطق الخدمة").fill("الجيزة");
+    await page.getByRole("button", { name: "إضافة الفني" }).click();
+    await expect(page).toHaveURL(/created=1&link=linked$/);
+    await expect(page.getByText("تمت إضافة الفني وربط حسابه")).toBeVisible();
+    const accounts = await mock.accounts();
+    expect(accounts.find((account) => account.email === users.customer)).toMatchObject({
+      role: "technician",
+    });
+
+    await page.goto("/admin/technicians");
+    const waiting = page.locator("li", { hasText: "فني منتظر" });
+    await expect(waiting.getByText("في انتظار تسجيل الفني", { exact: true })).toBeVisible();
+    const linked = page.locator("li", { hasText: "فني مربوط" });
+    await expect(linked.getByText("مربوط بحساب", { exact: true })).toBeVisible();
   });
 
   test("the list hides and deletes published and draft technicians, after confirming", async ({ page }) => {

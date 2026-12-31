@@ -33,15 +33,15 @@ export function HeroSection() {
       <div aria-hidden="true" className="bg-stars animate-arc-pulse pointer-events-none absolute inset-0 opacity-60" />
       <div
         aria-hidden="true"
-        className="animate-aurora pointer-events-none absolute -top-32 start-1/4 size-80 rounded-full bg-cyan-400/25 blur-3xl sm:size-96"
+        className="pointer-events-none absolute -top-32 start-1/4 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(34_211_238/0.28),transparent)] sm:size-96"
       />
       <div
         aria-hidden="true"
-        className="animate-aurora pointer-events-none absolute -bottom-40 end-0 size-[24rem] rounded-full bg-blue-600/30 blur-3xl [animation-delay:-6s] sm:size-[28rem]"
+        className="pointer-events-none absolute -bottom-40 end-0 size-[24rem] rounded-full bg-[radial-gradient(closest-side,rgb(37_99_235/0.32),transparent)] sm:size-[28rem]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute end-[6%] top-1/3 hidden size-72 rounded-full bg-amber-400/15 blur-3xl lg:block"
+        className="pointer-events-none absolute end-[6%] top-1/3 hidden size-72 rounded-full bg-[radial-gradient(closest-side,rgb(251_191_36/0.18),transparent)] lg:block"
       />
       <div aria-hidden="true" className="pointer-events-none absolute end-[12%] top-16 hidden sm:block">
         <span className="animate-signal-ring absolute size-40 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cyan-300/50" />

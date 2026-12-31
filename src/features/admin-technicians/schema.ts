@@ -8,6 +8,7 @@ export { slugify };
 export const technicianFields = [
   "name",
   "slug",
+  "email",
   "phone",
   "whatsapp",
   "description",
@@ -38,6 +39,7 @@ export const technicianMessages = {
   nameTooLong: "اسم الفني لا يزيد عن 100 حرف.",
   slugInvalid: "الرابط يقبل حروفًا إنجليزية صغيرة وأرقامًا وشرطات فقط، مثل: ahmed-ali.",
   slugTooLong: "الرابط لا يزيد عن 80 حرفًا.",
+  emailInvalid: "اكتب بريدًا إلكترونيًا صحيحًا، أو اتركه فارغًا.",
   phoneRequired: "اكتب رقم هاتف الفني.",
   phoneInvalid: "اكتب رقم موبايل مصريًا صحيحًا، مثل 01012345678.",
   whatsappInvalid: "رقم واتساب غير صالح. اكتب رقم موبايل مصريًا مثل 01012345678، أو اتركه فارغًا.",
@@ -94,6 +96,8 @@ export type ParsedTechnician = {
   name: string;
   /** `null` = not typed: generate one (create) or keep the current one (edit). */
   slug: string | null;
+  /** The technician's account email, normalised; `null` = no account link. */
+  email: string | null;
   phone: string;
   whatsapp: string | null;
   description: string | null;
@@ -122,6 +126,13 @@ export function parseTechnicianForm(
   const slugText = values.slug.trim().toLowerCase();
   if (slugText && slugText.length > MAX_SLUG_LENGTH) errors.slug = m.slugTooLong;
   else if (slugText && !SLUG_PATTERN.test(slugText)) errors.slug = m.slugInvalid;
+
+  const emailText = values.email.trim().toLowerCase();
+  let email: string | null = null;
+  if (emailText) {
+    if (z.email().safeParse(emailText).success && emailText.length <= 254) email = emailText;
+    else errors.email = m.emailInvalid;
+  }
 
   let phone = "";
   if (!values.phone.trim()) errors.phone = m.phoneRequired;
@@ -170,6 +181,7 @@ export function parseTechnicianForm(
     data: {
       name,
       slug: slugText || null,
+      email,
       phone,
       whatsapp,
       description: description || null,

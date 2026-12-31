@@ -15,7 +15,6 @@ import {
 } from "@/features/home/home-experience";
 import { ServicesTicker } from "@/features/home/services-ticker";
 import { getProducts } from "@/features/products/data";
-import { OwnerNotifications } from "@/features/technician-change-requests/components/owner-notifications";
 import { localBusinessJsonLd } from "@/lib/seo";
 import { shopWhatsappHref } from "@/lib/whatsapp";
 
@@ -43,8 +42,6 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd()) }}
       />
       <PortalHero />
-      {/* Renders only for the signed-in owner: technician change requests. */}
-      <OwnerNotifications />
       <ServicesTicker />
       <ExperienceBento />
       <CategoryRail />

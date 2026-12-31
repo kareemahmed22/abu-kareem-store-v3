@@ -6,7 +6,7 @@ import { getHcaptchaSiteKey } from "@/lib/captcha";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
-import { destinationAfterLogin, toSessionState } from "./access";
+import { destinationAfterLogin, identityFromClaims, toSessionState } from "./access";
 import { logLoginFailure } from "./log";
 import { loginErrorMessage, loginMessages } from "./messages";
 import { readProfile } from "./profile";
@@ -76,6 +76,24 @@ export async function signIn(_previous: LoginState, formData: FormData): Promise
 
   // Outside `try`: `redirect` works by throwing.
   redirect(destination);
+}
+
+/**
+ * Soft probe for the Gmail invitation on the homepage: is anyone signed in?
+ * Claims only, no profile read and no data returned, so it can never leak
+ * who the visitor is. Anyone with a verified session counts as signed in,
+ * whatever their role or activation.
+ */
+export async function getSignedInState(): Promise<{ signedIn: boolean }> {
+  if (!isSupabaseConfigured()) return { signedIn: false };
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getClaims();
+    return { signedIn: identityFromClaims(data?.claims) !== null };
+  } catch {
+    // If we cannot tell, say signed in: the invitation stays hidden.
+    return { signedIn: true };
+  }
 }
 
 export async function signOut() {

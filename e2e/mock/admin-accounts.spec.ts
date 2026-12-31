@@ -141,14 +141,17 @@ test("the owner links a technician, who proposes bio and phone and the owner app
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/account\?error=forbidden/);
 
-  // The owner approves from the notification bell on the homepage.
+  // The owner approves from the notification bell in the header, from any
+  // page (here: products, not the homepage).
   await page.goto("/account");
   await page.getByRole("button", { name: "تسجيل الخروج" }).click();
   await expect(page.getByText("تم تسجيل الخروج.")).toBeVisible();
   await signIn(page, users.owner);
-  await page.goto("/");
-  await expect(page.getByText("إشعارات المالك")).toBeVisible();
-  await page.getByRole("button", { name: /طلبات تعديل الفنيين/ }).click();
+  await page.goto("/products");
+  const bell = page.getByRole("button", { name: /إشعارات المالك/ });
+  await expect(bell).toBeVisible();
+  await expect(bell).toContainText("١");
+  await bell.click();
   await expect(page.getByRole("dialog")).toContainText("أحمد الفني");
   await expect(page.getByRole("dialog")).toContainText("نبذة جديدة من الفني");
   await page.getByRole("button", { name: "موافقة ونشر" }).click();

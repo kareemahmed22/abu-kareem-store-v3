@@ -179,7 +179,6 @@ html[data-theme="light"] {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: signal-gradient-pan 7s ease-in-out infinite alternate;
 }
 
 /* Banner gold for display accents, bridging artwork and blue identity. */
@@ -223,10 +222,15 @@ html[data-theme="light"] {
     26px 26px;
 }
 
-/* Glassy card surface: translucent blue, hairline light border, blur. */
+/*
+ * Glassy card surface: translucent blue, hairline light border.
+ * No backdrop-filter on purpose: two dozen blurred cards repainting on
+ * every scroll frame was the main source of scroll jank, and over the
+ * site's smooth gradient backgrounds the blur changed almost nothing.
+ * The fixed header, bottom bar and invite keep their own backdrop-blur.
+ */
 @utility card-glass {
   background-image: linear-gradient(160deg, rgb(103 232 249 / 0.1), rgb(37 99 235 / 0.06) 45%, rgb(4 22 46 / 0.4) 100%);
-  backdrop-filter: blur(10px);
 }
 
 /* Hover lift + signal glow shared by product/category/service cards. */
@@ -297,11 +301,6 @@ html[data-theme="light"] {
   animation: signal-ring 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-/* Slow aurora drift for hero light blobs. */
-@utility animate-aurora {
-  animation: aurora-drift 11s ease-in-out infinite alternate;
-}
-
 /* Pulsing opacity for the drawn signal arcs in the hero illustration. */
 @utility animate-arc-pulse {
   animation: arc-pulse 2.8s ease-in-out infinite;
@@ -344,15 +343,6 @@ html[data-mobile-nav-open="true"] .compare-bar {
     inset 0 -1px 0 rgb(56 214 245 / 0.18);
 }
 
-@keyframes signal-gradient-pan {
-  from {
-    background-position: 0% 50%;
-  }
-  to {
-    background-position: 100% 50%;
-  }
-}
-
 @keyframes rise-in {
   from {
     opacity: 0;
@@ -388,16 +378,6 @@ html[data-mobile-nav-open="true"] .compare-bar {
   }
 }
 
-@keyframes aurora-drift {
-  from {
-    opacity: 0.55;
-    transform: translate3d(-4%, -2%, 0) scale(1);
-  }
-  to {
-    opacity: 0.95;
-    transform: translate3d(5%, 4%, 0) scale(1.15);
-  }
-}
 
 @keyframes arc-pulse {
   0%,

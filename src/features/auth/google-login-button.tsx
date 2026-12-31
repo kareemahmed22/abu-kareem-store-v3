@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 import { googleCallbackUrl } from "./google";
@@ -25,6 +24,9 @@ export function GoogleLoginButton({ next, disabled }: { next?: string; disabled?
     }
     setPending(true);
     setError(null);
+    // Loaded on click only: the Supabase browser client is heavy and most
+    // visitors never press this button, so it stays out of the first load.
+    const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",

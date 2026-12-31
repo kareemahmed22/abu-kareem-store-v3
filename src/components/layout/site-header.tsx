@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { searchHref } from "@/config/navigation";
+import { OwnerNotificationBell } from "@/features/technician-change-requests/components/owner-notifications";
 import { formatShopPhone, shopPhoneHref, shopWhatsappHref } from "@/lib/whatsapp";
 
 import { BrandMark } from "./brand-mark";
@@ -18,13 +19,15 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-2 z-40 px-2.5 text-foreground sm:top-3 sm:px-6">
-      <Container className="header-glow card-glass flex h-14 items-center gap-1 rounded-full border border-white/10 bg-background/75 px-2.5 shadow-raised backdrop-blur-xl sm:h-16 sm:gap-2 sm:px-5">
+      <Container className="header-glow card-glass flex h-14 items-center gap-1 rounded-full border border-white/10 bg-background/90 px-2.5 shadow-raised sm:h-16 sm:gap-2 sm:px-5">
         <MobileNavigation />
         <BrandMark />
         <nav aria-label="القائمة الرئيسية" className="ms-2 hidden lg:block xl:ms-4">
           <NavLinks />
         </nav>
         <div className="ms-auto flex items-center gap-2">
+          {/* Owner only: technician change requests, with a counter. */}
+          <OwnerNotificationBell />
           <ThemeToggle />
           <Button asChild variant="ghost" size="icon" className="max-sm:hidden">
             <Link href={searchHref}>

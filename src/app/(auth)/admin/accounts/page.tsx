@@ -92,17 +92,14 @@ export default async function AdminAccountsPage() {
     console.error("[admin-accounts] Could not load the account list", error);
   }
 
-  // Records for the technician grant form; linked ones come from the account
-  // list itself, so no extra column is read here.
+  // Records for the technician grant form, with their link state.
   let technicianOptions: TechnicianAccountOption[] | null = null;
   try {
-    const linkedIds = new Set(
-      (accounts ?? []).map((account) => account.technicianId).filter(Boolean),
-    );
     technicianOptions = (await listAdminTechnicians(db)).map((technician) => ({
       id: technician.id,
       name: technician.name,
-      isLinked: linkedIds.has(technician.id),
+      isLinked: technician.accountLink.status === "linked",
+      isPending: technician.accountLink.status === "pending",
     }));
   } catch (error) {
     unstable_rethrow(error);
@@ -127,8 +124,16 @@ export default async function AdminAccountsPage() {
         <Card className="flex flex-col gap-4 p-5">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <UserRoundCog aria-hidden="true" className="size-5 text-primary" />
-            إضافة فني
+            ربط حساب فني موجود بسجله
           </h2>
+          <p className="text-sm text-muted-foreground">
+            إضافة فني جديد بقت من{" "}
+            <Link href="/admin/technicians/new" className="font-bold underline">
+              صفحة الفنيين
+            </Link>{" "}
+            على طول، وحسابه يتربط في نفس الخطوة أو أول ما يسجل. النموذج ده لربط حساب مسجل
+            أصلًا بسجل فني موجود.
+          </p>
           {technicianOptions === null ? (
             <p role="alert" className="text-sm font-bold text-destructive">
               تعذر تحميل سجلات الفنيين. أعد تحميل الصفحة بعد قليل.
@@ -152,7 +157,7 @@ export default async function AdminAccountsPage() {
           <EmptyState
             icon={Users}
             title="لا توجد حسابات بعد"
-            description="أنشئ الحساب من لوحة Supabase أولًا، ثم امنحه الصلاحية من هنا."
+            description="الحسابات بتتكون لما الناس تسجل من صفحة الدخول، وبعدها تمنحها الصلاحية من هنا."
           />
         ) : (
           <>

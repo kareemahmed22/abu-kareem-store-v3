@@ -52,3 +52,62 @@ test("install button is the first, full-width item in the drawer, with no dismis
   ).toBeVisible();
   await expect(install).toBeVisible();
 });
+
+test("the bottom bar has the five sections with icons, names and the current page lit", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const bar = page.getByRole("navigation", { name: "التنقل الرئيسي" });
+  await expect(bar).toBeVisible();
+  const labels = ["الرئيسية", "المنتجات", "الخدمات", "الفنيين", "التواصل"];
+  for (const label of labels) {
+    await expect(bar.getByRole("link", { name: label })).toBeVisible();
+  }
+  await expect(bar.getByRole("link", { name: "الرئيسية" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  // No crowding at 390: the bar fits the width and every item is tappable.
+  const barBox = await bar.boundingBox();
+  expect(barBox).not.toBeNull();
+  expect(barBox!.x).toBeGreaterThanOrEqual(0);
+  expect(barBox!.x + barBox!.width).toBeLessThanOrEqual(390);
+  for (const label of labels) {
+    const box = await bar.getByRole("link", { name: label }).boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(60);
+    expect(box!.height).toBeGreaterThanOrEqual(48);
+  }
+
+  await bar.getByRole("link", { name: "الفنيين" }).click();
+  await expect(page).toHaveURL(/\/technicians$/);
+  await expect(bar.getByRole("link", { name: "الفنيين" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(bar.getByRole("link", { name: "الرئيسية" })).not.toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});
+
+test("the Gmail invitation greets a signed-out visitor once and stays dismissed", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const invite = page.getByRole("region", { name: "دعوة التسجيل بجيميل" });
+  await expect(invite).toBeVisible();
+  await expect(invite.getByRole("button", { name: "الدخول بجوجل" })).toBeVisible();
+  // Light card above the bottom bar, not covering the screen.
+  const box = await invite.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.width).toBeLessThanOrEqual(390);
+  expect(box!.height).toBeLessThan(320);
+
+  await invite.getByRole("button", { name: "إغلاق دعوة التسجيل" }).click();
+  await expect(invite).toHaveCount(0);
+  await page.reload();
+  await page.waitForTimeout(2000);
+  await expect(page.getByRole("region", { name: "دعوة التسجيل بجيميل" })).toHaveCount(0);
+});

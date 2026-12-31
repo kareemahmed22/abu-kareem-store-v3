@@ -44,7 +44,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={isLight ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}
       aria-pressed={isLight}
-      className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-card/70 text-foreground shadow-card backdrop-blur transition-all hover:-translate-y-px hover:border-signal hover:text-signal"
+      className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-card/85 text-foreground shadow-card transition-all hover:-translate-y-px hover:border-signal hover:text-signal"
     >
       <Sun aria-hidden="true" className="theme-icon-sun size-5" />
       <Moon aria-hidden="true" className="theme-icon-moon size-5" />

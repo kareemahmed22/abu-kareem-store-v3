@@ -42,6 +42,7 @@ export default async function EditTechnicianPage({
   const defaults: TechnicianFormValues = {
     name: technician.name,
     slug: technician.slug,
+    email: technician.accountLink.email ?? "",
     phone: technician.phone,
     whatsapp: technician.whatsapp ?? "",
     description: technician.description ?? "",
@@ -51,7 +52,10 @@ export default async function EditTechnicianPage({
     status: technician.isPublished ? "published" : "draft",
     active: technician.isActive ? "active" : "inactive",
   };
-  const created = (await searchParams).created === "1";
+  const query = await searchParams;
+  const created = query.created === "1";
+  const createdLink = query.link;
+  const photoFailed = query.photo === "failed";
   const visible = technician.isPublished && technician.isActive;
 
   return (
@@ -60,14 +64,26 @@ export default async function EditTechnicianPage({
       <Container className="flex max-w-3xl flex-col gap-8 py-10">
         {created && (
           <p role="status" className="rounded-md border border-primary p-3 font-bold text-primary">
-            تمت إضافة الفني. انشره من حالة النشر ليظهر في الدليل.
+            {createdLink === "linked"
+              ? "تمت إضافة الفني وربط حسابه، وبقى دوره فني على طول."
+              : createdLink === "pending"
+                ? "تمت إضافة الفني، وإيميله محفوظ كربط معلّق: أول ما يسجل بنفس الإيميل (جوجل أو إيميل وكلمة سر) هيتربط تلقائيًا وياخد دور فني من غير أي خطوة منك."
+                : "تمت إضافة الفني من غير حساب. تقدر تضيف إيميله من بيانات الفني تحت في أي وقت عشان يتربط بحسابه."}
+            {photoFailed && " بس الصورة ما اترفعتش، ارفعها من قسم «صورة الفني» تحت."}
           </p>
         )}
 
         <div className="flex flex-wrap items-center gap-3">
           <Badge variant={technician.isPublished ? "success" : "outline"}>
-            {technician.isPublished ? "منشور" : "مسودة"}
+            {technician.isPublished ? "منشور" : "مخفي"}
           </Badge>
+          {technician.accountLink.status === "linked" ? (
+            <Badge variant="success">مربوط بحساب</Badge>
+          ) : technician.accountLink.status === "pending" ? (
+            <Badge variant="notice">في انتظار تسجيل الفني</Badge>
+          ) : (
+            <Badge variant="outline">من غير حساب</Badge>
+          )}
           <Badge variant={technician.isActive ? "success" : "outline"}>
             {technician.isActive ? "مفعّل" : "معطّل"}
           </Badge>
@@ -93,6 +109,7 @@ export default async function EditTechnicianPage({
               mode="edit"
               action={updateTechnician.bind(null, technician.id)}
               defaults={defaults}
+              accountLink={technician.accountLink}
             />
           </Card>
         </section>
@@ -122,7 +139,7 @@ export default async function EditTechnicianPage({
               الحذف نهائي ويمسح الفني بصورته، ولا يمكن التراجع عنه.
               {technician.isPublished
                 ? " الفني منشور، فسيختفي من دليل الفنيين فور حذفه. ولإخفائه مؤقتًا فقط استخدم «إخفاء من العرض» في قائمة الفنيين."
-                : " ولإخفائه مؤقتًا فقط أبقه «مسودة» كما هو."}
+                : " ولإخفائه مؤقتًا فقط أبقه «مخفي» كما هو."}
             </p>
             <DeleteTechnicianButton
               action={deleteTechnician.bind(null, technician.id)}

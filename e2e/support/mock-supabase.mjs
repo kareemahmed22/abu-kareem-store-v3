@@ -695,12 +695,23 @@ async function handle(req, res) {
     }
   }
 
-  // ---- Account RPCs, with the owner guards emulated --------------------------
+  // ---- Account RPCs, with the owner/admin guards emulated --------------------
   if (path.startsWith("/rest/v1/rpc/") && req.method === "POST") {
     const claims = verify(bearer(req));
     const caller = claims && [...state.users.values()].find((candidate) => candidate.id === claims.sub);
     const isOwner = caller?.profile?.role === "owner" && caller.profile.is_active;
-    if (!isOwner) return send(res, 403, { code: "42501", message: "owner_required" });
+    const isAdmin = ["admin", "owner"].includes(caller?.profile?.role) && caller.profile.is_active;
+    const fnName = path.slice("/rest/v1/rpc/".length);
+    const adminFns = [
+      "create_technician_with_account_link",
+      "set_technician_account_email",
+      "list_technician_account_links",
+    ];
+    if (adminFns.includes(fnName)) {
+      if (!isAdmin) return send(res, 403, { code: "42501", message: "admin_required" });
+    } else if (!isOwner) {
+      return send(res, 403, { code: "42501", message: "owner_required" });
+    }
     const body = await readJson(req);
     const row = (user) => {
       const linked = state.catalog.technicians.find((t) => t.profile_id === user.id);
@@ -714,7 +725,71 @@ async function handle(req, res) {
     const unlink = (userId) => {
       for (const t of state.catalog.technicians) if (t.profile_id === userId) t.profile_id = null;
     };
-    const fn = path.slice("/rest/v1/rpc/".length);
+    const fn = fnName;
+    // Mirrors private.link_technician_by_email: link a confirmed account now,
+    // save a pending email otherwise, refuse the shop's own accounts.
+    const linkByEmail = (record, rawEmail) => {
+      const email = String(rawEmail ?? "").trim().toLowerCase() || null;
+      const fail = (status, code, message) => ({ status, code, message });
+      if (record.profile_id) {
+        const linked = [...state.users.values()].find((u) => u.id === record.profile_id);
+        if (email && linked?.email.toLowerCase() === email) return { linkStatus: "linked" };
+        return fail(409, "23505", "technician_already_linked");
+      }
+      if (!email) { record.pending_email = null; return { linkStatus: "none" }; }
+      if (state.catalog.technicians.some((t) => t.id !== record.id && t.pending_email === email))
+        return fail(409, "23505", "pending_email_taken");
+      const target = [...state.users.values()]
+        .find((u) => u.email.toLowerCase() === email);
+      if (!target) { record.pending_email = email; return { linkStatus: "pending" }; }
+      if (target.id === caller.id) return fail(403, "42501", "cannot_modify_self");
+      if (target.profile?.role === "owner") return fail(403, "42501", "cannot_modify_owner");
+      if (target.profile?.role === "admin") return fail(403, "42501", "account_is_admin");
+      if (target.profile && !target.profile.is_active) return fail(403, "42501", "account_inactive");
+      const existing = state.catalog.technicians.find((t) => t.profile_id === target.id);
+      if (existing && existing.id !== record.id)
+        return fail(409, "23505", "account_already_linked");
+      target.profile = { full_name: target.profile?.full_name ?? null, role: "technician", is_active: true };
+      record.profile_id = target.id;
+      record.pending_email = null;
+      return { linkStatus: "linked" };
+    };
+    if (fn === "list_technician_account_links") {
+      return send(res, 200, state.catalog.technicians
+        .filter((t) => t.profile_id || t.pending_email)
+        .map((t) => ({
+          technician_id: t.id,
+          link_status: t.profile_id ? "linked" : "pending",
+          email: t.profile_id
+            ? ([...state.users.values()].find((u) => u.id === t.profile_id)?.email.toLowerCase() ?? null)
+            : t.pending_email,
+        })));
+    }
+    if (fn === "create_technician_with_account_link") {
+      if (state.catalog.technicians.some((t) => t.slug === body.p_slug))
+        return send(res, 409, { code: "23505", message: 'duplicate key value violates unique constraint "technicians_slug_key"' });
+      const record = {
+        id: crypto.randomUUID(),
+        name: body.p_name, slug: body.p_slug, phone: body.p_phone,
+        whatsapp: body.p_whatsapp, description: body.p_description,
+        specialties: body.p_specialties, service_areas: body.p_service_areas,
+        is_active: true, is_published: body.p_is_published, sort_order: 0,
+        photo_path: null, profile_id: null, pending_email: null,
+        created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      };
+      const linked = linkByEmail(record, body.p_email);
+      if (linked.message) return send(res, linked.status, { code: linked.code, message: linked.message });
+      state.catalog.technicians.push(record);
+      state.writes.technicians++;
+      return send(res, 200, [{ technician_id: record.id, link_status: linked.linkStatus }]);
+    }
+    if (fn === "set_technician_account_email") {
+      const record = state.catalog.technicians.find((t) => t.id === body.p_technician_id);
+      if (!record) return send(res, 404, { code: "P0002", message: "technician_not_found" });
+      const linked = linkByEmail(record, body.p_email);
+      if (linked.message) return send(res, linked.status, { code: linked.code, message: linked.message });
+      return send(res, 200, [{ technician_id: record.id, link_status: linked.linkStatus }]);
+    }
     if (fn === "approve_technician_change" || fn === "reject_technician_change") {
       const request = state.catalog.changeRequests.find((row) => row.id === body.request_id);
       if (!request) return send(res, 404, { code: "P0002", message: "change_request_not_found" });
@@ -754,6 +829,8 @@ async function handle(req, res) {
       if (target.profile?.role === "owner") return send(res, 403, { code: "42501", message: "cannot_modify_owner" });
       target.profile = { full_name: target.profile?.full_name ?? null, role: "admin", is_active: true };
       unlink(target.id);
+      for (const t of state.catalog.technicians)
+        if (t.pending_email === target.email.toLowerCase()) t.pending_email = null;
       return send(res, 200, [row(target)]);
     }
     if (fn === "grant_technician_by_email") {
@@ -771,6 +848,7 @@ async function handle(req, res) {
         return send(res, 409, { code: "23505", message: "account_already_linked" });
       target.profile = { full_name: target.profile?.full_name ?? null, role: "technician", is_active: true };
       record.profile_id = target.id;
+      record.pending_email = null;
       return send(res, 200, [row(target)]);
     }
     if (fn === "set_account_access") {

@@ -15,7 +15,7 @@ export function HeroVisual() {
       {/* Halo behind the frame so the banner sits in the hero light. */}
       <div
         aria-hidden="true"
-        className="absolute -inset-3 rounded-[2rem] bg-gradient-to-bl from-cyan-400/35 via-blue-600/20 to-emerald-400/25 blur-2xl sm:-inset-4"
+        className="absolute -inset-3 rounded-[2rem] bg-[radial-gradient(closest-side,rgb(34_211_238/0.3),rgb(37_99_235/0.14)_55%,transparent)] sm:-inset-4"
       />
       <div className="animate-float-late relative">
         <div className="relative overflow-hidden rounded-[1.5rem] bg-gradient-to-bl from-cyan-300/70 via-white/15 to-amber-400/70 p-[1.5px] shadow-signal sm:rounded-[2rem]">

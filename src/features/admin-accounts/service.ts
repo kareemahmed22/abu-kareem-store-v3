@@ -16,7 +16,7 @@ export const accountAdminMessages = {
   generic: "تعذر إتمام العملية. حاول مرة أخرى بعد قليل.",
   forbidden: "ليست لديك صلاحية لهذه العملية.",
   notFound:
-    "لا يوجد حساب مؤكد بهذا البريد. أنشئ الحساب أولًا من لوحة Supabase ثم حاول مرة أخرى.",
+    "لا يوجد حساب مؤكد بهذا البريد. خلّي الشخص يسجل الأول من صفحة الدخول بجوجل بنفس الإيميل، وبعدين حاول تاني.",
   self: "لا يمكنك تغيير صلاحية حسابك أو إيقافه.",
   owner: "حساب المالك لا يُعدَّل من هنا.",
   granted: "تم منح الحساب صلاحيات مدير المحل.",
@@ -26,7 +26,9 @@ export const accountAdminMessages = {
   accountLinked:
     "الحساب ده مربوط بسجل فني تاني بالفعل. غيّر دوره من قائمة الحسابات لفك الربط الأول، وبعدين اربطه من هنا.",
   technicianNotLinked:
-    "الحساب مش مربوط بسجل فني، فلا يمكن جعله فنيًا من هنا. استخدم نموذج «إضافة فني» واختر سجل الفني.",
+    "الحساب مش مربوط بسجل فني، فلا يمكن جعله فنيًا من هنا. اربطه بسجله من صفحة الفنيين: افتح سجل الفني واكتب إيميله هناك.",
+  pendingEmailTaken:
+    "الإيميل ده محفوظ كربط معلّق لسجل فني تاني. اختر السجل اللي الإيميل محفوظ له، أو غيّر الإيميل من صفحة الفنيين الأول.",
   saved: "تم حفظ صلاحيات الحساب.",
 } as const;
 
@@ -58,6 +60,9 @@ function dbFailure(scope: string, error: DbError, values?: AccountFormState["val
   }
   if (code.includes("account_already_linked")) {
     return failure(values, { email: messages.accountLinked }, messages.fix);
+  }
+  if (code.includes("pending_email_taken")) {
+    return failure(values, { email: messages.pendingEmailTaken }, messages.fix);
   }
   if (code.includes("technician_not_linked")) {
     return failure(values, {}, messages.technicianNotLinked);
@@ -113,8 +118,8 @@ export async function listAdminAccounts(db: Db): Promise<AdminAccount[]> {
 
 /**
  * Give an existing, confirmed account the same shop permissions as an admin.
- * Creating the account itself stays in the Supabase dashboard: the app holds
- * no privileged key, on purpose.
+ * The person registers themselves first (Google from the login page); the
+ * app holds no privileged key, on purpose.
  */
 export async function grantAdminRecord(
   db: Db,

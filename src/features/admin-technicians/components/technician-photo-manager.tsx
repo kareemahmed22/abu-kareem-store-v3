@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { runUpload } from "@/features/admin-products/components/upload-flow";
 import {
   allowedImageMimes,
@@ -19,6 +18,40 @@ import { formatNumber } from "@/lib/utils/format";
 
 import type { TechnicianPhotoTicket } from "../photo-service";
 import type { TechnicianPhotoState } from "../types";
+
+export type TechnicianPhotoActions = {
+  request: (input: { mime: string; size: number }) => Promise<TechnicianPhotoTicket>;
+  finalize: (input: { path: string }) => Promise<TechnicianPhotoState>;
+  abandon: (input: { path: string }) => Promise<TechnicianPhotoState>;
+};
+
+/**
+ * Upload one technician photo the reviewed way: one-file permission, bytes
+ * straight from the browser to Storage, server checks the stored file.
+ * Shared by the photo manager and the add-technician form.
+ */
+export async function uploadTechnicianPhoto(
+  file: File,
+  actions: TechnicianPhotoActions,
+  signal?: AbortSignal,
+) {
+  return runUpload({
+    cancelled: () => signal?.aborted ?? false,
+    request: () => actions.request({ mime: file.type, size: file.size }),
+    send: async (ticket) => {
+      const storage = createClient({
+        fetch: (input, init) => fetch(input, { ...init, signal }),
+      }).storage;
+      const sent = await storage
+        .from(TECHNICIAN_PHOTOS_BUCKET)
+        .uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: file.type });
+      if (sent.error) throw sent.error;
+    },
+    // runUpload's ImageState shape matches TechnicianPhotoState; alt is unused here.
+    finalize: (path) => actions.finalize({ path }),
+    abandon: (path) => actions.abandon({ path }),
+  });
+}
 
 type Props = {
   technicianName: string;
@@ -74,20 +107,7 @@ export function TechnicianPhotoManager({ technicianName, photoUrl, note, deleteL
     setBusy(true);
     const abort = new AbortController();
     controller.current = abort;
-    const outcome = await runUpload({
-      cancelled: () => abort.signal.aborted,
-      request: () => request({ mime: file.type, size: file.size }),
-      send: async (ticket) => {
-        const storage = createClient({ fetch: (input, init) => fetch(input, { ...init, signal: abort.signal }) }).storage;
-        const sent = await storage
-          .from(TECHNICIAN_PHOTOS_BUCKET)
-          .uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: file.type });
-        if (sent.error) throw sent.error;
-      },
-      // runUpload's ImageState shape matches TechnicianPhotoState; alt is unused here.
-      finalize: (path) => finalize({ path }),
-      abandon: (path) => abandon({ path }),
-    });
+    const outcome = await uploadTechnicianPhoto(file, { request, finalize, abandon }, abort.signal);
     setResult({ ok: outcome.ok, message: outcome.message });
     if (outcome.saved) {
       if (fileRef.current) fileRef.current.value = "";
@@ -139,22 +159,34 @@ export function TechnicianPhotoManager({ technicianName, photoUrl, note, deleteL
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" aria-busy={busy}>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="technician-photo-file">
-            {photoUrl ? "تغيير الصورة" : "صورة الفني"} (JPG أو PNG أو WebP، حتى 5 ميجابايت)
-          </Label>
-          <input
-            id="technician-photo-file"
-            ref={fileRef}
-            name="file"
-            type="file"
-            accept={allowedImageMimes.join(",")}
-            required
-            disabled={busy}
-            onChange={handleChange}
-            aria-describedby={clientError ? "technician-photo-error" : undefined}
-            aria-invalid={Boolean(clientError)}
-            className="block w-full rounded-md border border-input bg-card p-2 text-base file:me-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:font-bold"
-          />
+          <p className="text-sm font-bold">
+            {photoUrl ? "تغيير الصورة" : "صورة الفني"}{" "}
+            <span className="font-normal text-muted-foreground">(JPG أو PNG أو WebP، حتى 5 ميجابايت)</span>
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              id="technician-photo-file"
+              ref={fileRef}
+              name="file"
+              type="file"
+              accept={allowedImageMimes.join(",")}
+              required
+              disabled={busy}
+              onChange={handleChange}
+              aria-describedby={clientError ? "technician-photo-error" : undefined}
+              aria-invalid={Boolean(clientError)}
+              className="peer sr-only"
+            />
+            <label
+              htmlFor="technician-photo-file"
+              className="inline-flex h-11 cursor-pointer items-center rounded-full border border-input bg-card px-5 text-sm font-extrabold transition-colors hover:border-primary hover:text-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
+            >
+              اختيار صورة
+            </label>
+            <span className="text-sm text-muted-foreground">
+              {preview ? "الصورة جاهزة للرفع" : "لسه ما اخترتش صورة"}
+            </span>
+          </div>
           {clientError && (
             <p id="technician-photo-error" className="text-sm font-bold text-destructive">
               {clientError}

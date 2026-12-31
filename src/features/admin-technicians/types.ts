@@ -1,11 +1,26 @@
 import type { TechnicianFieldErrors, TechnicianFormValues } from "./schema";
 
+/**
+ * How a technician record stands with a login account: linked to one,
+ * waiting for the technician to register with the saved email, or neither.
+ */
+export type TechnicianLinkStatus = "linked" | "pending" | "none";
+
+export type TechnicianAccountLink = {
+  status: TechnicianLinkStatus;
+  /** The linked account's email, or the pending email; null when neither. */
+  email: string | null;
+};
+
 /** What a technician form action tells the form. `values` echoes the input back after an error. */
 export type TechnicianFormState = {
   status: "idle" | "success" | "error";
   message?: string;
   fieldErrors?: TechnicianFieldErrors;
   values?: TechnicianFormValues;
+  /** Set after a successful create, so the form can upload the photo and navigate. */
+  technicianId?: string;
+  linkStatus?: TechnicianLinkStatus;
 };
 
 export const initialTechnicianFormState: TechnicianFormState = { status: "idle" };
@@ -35,5 +50,6 @@ export type AdminTechnician = {
   photoPath: string | null;
   /** Signed URL for the admin preview; only the single-technician query fills it. */
   photoUrl: string | null;
+  accountLink: TechnicianAccountLink;
   updatedAt: string;
 };

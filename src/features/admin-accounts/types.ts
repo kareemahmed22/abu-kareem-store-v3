@@ -31,4 +31,6 @@ export type TechnicianAccountOption = {
   name: string;
   /** Already linked to an account, so it cannot be granted again. */
   isLinked: boolean;
+  /** An email is saved waiting for the technician to register with it. */
+  isPending: boolean;
 };

@@ -27,7 +27,7 @@ export function SiteFooter() {
   // 3.5rem with its offset) so no footer link hides under it at the
   // end of the scroll; the dark band extends into that space.
   return (
-    <footer className="theme-dark bg-signal-arcs relative overflow-hidden pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-foreground md:pb-0">
+    <footer className="theme-dark bg-signal-arcs relative overflow-hidden pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-foreground md:pb-0">
       <div aria-hidden="true" className="bg-signal-gold-line absolute inset-x-0 top-0 h-px" />
       <div aria-hidden="true" className="bg-stars pointer-events-none absolute inset-0 opacity-25" />
       <Container className="relative grid gap-7 py-8 sm:grid-cols-2 sm:gap-8 sm:py-11 lg:grid-cols-[2fr_1fr_1.5fr]">

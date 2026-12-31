@@ -59,9 +59,9 @@ export function GrantAdminForm() {
             </p>
           ) : (
             <p id="grant-email-hint" className="text-sm text-muted-foreground">
-              الحساب لازم يكون موجودًا ومؤكدًا الأول من لوحة Supabase، وبعدها ياخد نفس صلاحيات
-              مدير المحل: منتجات وأسعار وصور وفنيين. ولو الحساب فني مربوط بسجل، منحه مدير
-              هيفك الربط.
+              الشخص يسجل الأول من صفحة الدخول بجوجل بنفس الإيميل، وبعدها اكتب إيميله هنا
+              فياخد نفس صلاحيات مدير المحل: منتجات وأسعار وصور وفنيين. ولو الحساب فني مربوط
+              بسجل، منحه مدير هيفك الربط.
             </p>
           )}
         </div>
@@ -126,7 +126,11 @@ export function GrantTechnicianForm({
             <option value="">اختر سجل الفني</option>
             {technicians.map((technician) => (
               <option key={technician.id} value={technician.id} disabled={technician.isLinked}>
-                {technician.isLinked ? `${technician.name} (مربوط بحساب)` : technician.name}
+                {technician.isLinked
+                  ? `${technician.name} (مربوط بحساب)`
+                  : technician.isPending
+                    ? `${technician.name} (في انتظار تسجيل الفني)`
+                    : technician.name}
               </option>
             ))}
           </Select>
@@ -137,8 +141,8 @@ export function GrantTechnicianForm({
           ) : (
             <p id="grant-technician-record-hint" className="text-sm text-muted-foreground">
               {available
-                ? "الحساب لازم يكون موجودًا ومؤكدًا الأول من لوحة Supabase. الفني يقدر يقترح تعديل صورته ونبذته ورقم تليفونه بس من صفحة الفني، والتعديل ما يظهرش إلا بعد موافقتك من جرس الإشعارات في الصفحة الرئيسية. الاسم والتخصصات والمناطق والنشر والتفعيل عند المحل."
-                : "مفيش سجل فني غير مربوط دلوقتي. أضف سجل فني من صفحة الفنيين الأول، أو فك ربط سجل موجود بتغيير دور حسابه."}
+                ? "الحساب لازم يكون مسجلًا ومؤكدًا الأول (الفني يسجل من صفحة الدخول بجوجل). الفني يقدر يقترح تعديل صورته ونبذته ورقم تليفونه بس من صفحة الفني، والتعديل ما يظهرش إلا بعد موافقتك من جرس الإشعارات في البار اللي فوق. الاسم والتخصصات والمناطق والنشر والتفعيل عند المحل."
+                : "مفيش سجل فني غير مربوط دلوقتي. أضف فنيًا جديدًا من صفحة الفنيين، أو فك ربط سجل موجود بتغيير دور حسابه."}
             </p>
           )}
         </div>
@@ -194,7 +198,8 @@ export function AccountAccessForm({ account }: { account: AdminAccount }) {
       )}
       {account.role === "technician" && !account.technicianId && (
         <p className="text-sm font-bold text-destructive">
-          الحساب دوره فني من غير ربط بسجل. اربطه من نموذج «إضافة فني» فوق، أو غيّر دوره من هنا.
+          الحساب دوره فني من غير ربط بسجل. اربطه بسجله من نموذج الربط فوق أو من صفحة
+          الفنيين، أو غيّر دوره من هنا.
         </p>
       )}
     </form>

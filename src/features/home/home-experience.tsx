@@ -55,16 +55,16 @@ export function PortalHero() {
       <div aria-hidden="true" className="bg-stars animate-arc-pulse pointer-events-none absolute inset-0 opacity-50" />
       <div
         aria-hidden="true"
-        className="animate-aurora pointer-events-none absolute -top-32 start-1/4 size-80 rounded-full bg-violet/10 blur-3xl"
+        className="pointer-events-none absolute -top-32 start-1/4 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(59_130_246/0.16),transparent)]"
       />
       <div
         aria-hidden="true"
-        className="animate-aurora pointer-events-none absolute -bottom-40 end-0 size-96 rounded-full bg-cyan-400/20 blur-3xl [animation-delay:-6s]"
+        className="pointer-events-none absolute -bottom-40 end-0 size-96 rounded-full bg-[radial-gradient(closest-side,rgb(34_211_238/0.22),transparent)]"
       />
 
       <Container className="relative grid items-center gap-6 py-8 sm:py-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:py-20">
         <div className="animate-rise">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[13px] font-extrabold text-cyan-200 backdrop-blur">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] font-extrabold text-cyan-200">
             <span aria-hidden="true" className="animate-glow-dot size-2 rounded-full bg-emerald-400" />
             محل أبو كريم للدش والإلكترونيات
           </p>
@@ -119,7 +119,7 @@ export function PortalHero() {
             {call && (
               <a
                 href={call}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-white/5 px-4 text-sm font-black backdrop-blur transition-all hover:-translate-y-0.5 hover:border-amber-300/60 sm:px-5"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 text-sm font-black transition-all hover:-translate-y-0.5 hover:border-amber-300/60 sm:px-5"
               >
                 <Phone aria-hidden="true" className="size-4 text-amber-300" />
                 اتصل بينا
@@ -130,7 +130,7 @@ export function PortalHero() {
                 href={businessDetails.mapUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-white/5 px-4 text-sm font-black backdrop-blur transition-all hover:-translate-y-0.5 hover:border-signal/70 sm:px-5"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 text-sm font-black transition-all hover:-translate-y-0.5 hover:border-signal/70 sm:px-5"
               >
                 <MapPin aria-hidden="true" className="size-4 text-signal" />
                 مكان المحل
@@ -172,11 +172,11 @@ export function PortalHero() {
               />
             </div>
           </div>
-          <p className="animate-float card-glass absolute -bottom-4 start-4 inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[13px] font-black shadow-raised backdrop-blur sm:start-6">
+          <p className="animate-float card-glass absolute -bottom-4 start-4 inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[13px] font-black shadow-card sm:start-6">
             <Wrench aria-hidden="true" className="size-4 text-amber-300" />
             تركيب وصيانة وضبط إشارة
           </p>
-          <p className="animate-float-late card-glass absolute -top-4 end-4 inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[13px] font-black shadow-raised backdrop-blur sm:end-6">
+          <p className="animate-float-late card-glass absolute -top-4 end-4 inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[13px] font-black shadow-card sm:end-6">
             <Truck aria-hidden="true" className="size-4 text-signal" />
             فني لحد عندك
           </p>
@@ -231,7 +231,7 @@ export function ExperienceBento() {
     <section aria-labelledby="experience-title" className="relative overflow-hidden py-8 sm:py-14">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 end-1/4 size-72 rounded-full bg-violet/10 blur-3xl"
+        className="pointer-events-none absolute -top-24 end-1/4 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(59_130_246/0.16),transparent)]"
       />
       <Container className="relative">
         <SectionHeading
@@ -312,7 +312,7 @@ export function CategoryRail() {
             >
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute -top-10 -end-10 size-24 rounded-full bg-gradient-to-br ${categoryHues[category.id] ?? ""} opacity-60 blur-2xl transition-opacity group-hover:opacity-100`}
+                className={`pointer-events-none absolute -top-10 -end-10 size-24 rounded-full bg-gradient-to-br ${categoryHues[category.id] ?? ""} opacity-50 [mask-image:radial-gradient(closest-side,#000,transparent)] transition-opacity group-hover:opacity-100`}
               />
               <span
                 className={`relative flex size-11 items-center justify-center rounded-2xl border bg-gradient-to-br shadow-card transition-transform duration-300 group-hover:scale-110 sm:size-14 ${categoryHues[category.id] ?? "border-signal/40 text-signal"}`}
@@ -343,7 +343,7 @@ export function FeaturedRail({ products }: { products: readonly Product[] }) {
     <section aria-labelledby="featured-title" className="relative overflow-hidden pb-9 sm:pb-14">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/3 -start-24 size-72 rounded-full bg-cyan-400/10 blur-3xl"
+        className="pointer-events-none absolute top-1/3 -start-24 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(34_211_238/0.13),transparent)]"
       />
       <Container className="relative">
         <SectionHeading
@@ -392,7 +392,7 @@ export function ServicesAccordion() {
       <div aria-hidden="true" className="bg-orbit-grid pointer-events-none absolute inset-0 opacity-70" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-32 end-0 size-72 rounded-full bg-amber-400/10 blur-3xl"
+        className="pointer-events-none absolute -bottom-32 end-0 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(251_191_36/0.13),transparent)]"
       />
       <Container className="relative">
         <SectionHeading
@@ -417,7 +417,7 @@ export function ServicesAccordion() {
                 key={service.id}
                 data-reveal
                 style={{ "--reveal-delay": `${index * 60}ms` } as CSSProperties}
-                className="accordion-smooth group border-b border-white/10 bg-white/[0.04] backdrop-blur last:border-b-0 open:bg-white/[0.08]"
+                className="accordion-smooth group border-b border-white/10 bg-white/[0.06] last:border-b-0 open:bg-white/[0.08]"
               >
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 marker:hidden sm:px-6 [&::-webkit-details-marker]:hidden">
                   <span className="bg-aurora flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-card sm:size-11">
@@ -471,7 +471,7 @@ export function TrustContact() {
           <div aria-hidden="true" className="bg-stars pointer-events-none absolute inset-0 opacity-40" />
           <div
             aria-hidden="true"
-            className="animate-aurora pointer-events-none absolute -top-24 end-0 size-64 rounded-full bg-amber-400/15 blur-3xl"
+            className="pointer-events-none absolute -top-24 end-0 size-64 rounded-full bg-[radial-gradient(closest-side,rgb(251_191_36/0.18),transparent)]"
           />
           <div className="relative grid gap-7 lg:grid-cols-[1.2fr_1fr] lg:gap-10">
             <div>
@@ -486,7 +486,7 @@ export function TrustContact() {
                 {trustItems.map(({ icon: Icon, label, detail }) => (
                   <li
                     key={label}
-                    className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/5 px-2 py-3 text-center backdrop-blur transition-colors hover:border-cyan-300/40"
+                    className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/10 px-2 py-3 text-center transition-colors hover:border-cyan-300/40"
                   >
                     <Icon aria-hidden="true" className="size-5 text-signal" />
                     <span className="text-[13px] font-black leading-tight sm:text-sm">{label}</span>

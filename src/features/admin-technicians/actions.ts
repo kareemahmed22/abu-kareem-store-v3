@@ -10,6 +10,7 @@ import {
   createTechnicianRecord,
   deleteTechnicianRecord,
   setTechnicianPublishedRecord,
+  technicianAdminMessages,
   updateTechnicianRecord,
 } from "./service";
 import type { TechnicianFormState } from "./types";
@@ -36,8 +37,19 @@ export async function createTechnician(
   const result = await createTechnicianRecord(db, formData);
   if (!result.ok) return result.state;
   refresh(result.id);
-  // Outside any `try`: `redirect` works by throwing.
-  redirect(`/admin/technicians/${result.id}?created=1`);
+  // No redirect here: the form still has the optional photo to upload with
+  // the new id, then it navigates to the edit page itself.
+  return {
+    status: "success",
+    technicianId: result.id,
+    linkStatus: result.linkStatus,
+    message:
+      result.linkStatus === "linked"
+        ? technicianAdminMessages.createdLinked
+        : result.linkStatus === "pending"
+          ? technicianAdminMessages.createdPending
+          : technicianAdminMessages.createdNone,
+  };
 }
 
 export async function updateTechnician(

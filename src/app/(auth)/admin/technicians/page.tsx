@@ -35,6 +35,14 @@ function TechnicianRow({ technician }: { technician: AdminTechnician }) {
           </Link>
         </h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+          {technician.accountLink.email && (
+            <>
+              <dt className="text-muted-foreground">إيميل الحساب</dt>
+              <dd className="break-all">
+                <bdi dir="ltr">{technician.accountLink.email}</bdi>
+              </dd>
+            </>
+          )}
           <dt className="text-muted-foreground">الهاتف</dt>
           <dd dir="ltr" className="text-end">
             {formatMobile(technician.phone)}
@@ -50,8 +58,15 @@ function TechnicianRow({ technician }: { technician: AdminTechnician }) {
         </dl>
         <div className="flex flex-wrap gap-2">
           <Badge variant={technician.isPublished ? "success" : "outline"}>
-            {technician.isPublished ? "منشور" : "مسودة"}
+            {technician.isPublished ? "منشور" : "مخفي"}
           </Badge>
+          {technician.accountLink.status === "linked" ? (
+            <Badge variant="success">مربوط بحساب</Badge>
+          ) : technician.accountLink.status === "pending" ? (
+            <Badge variant="notice">في انتظار تسجيل الفني</Badge>
+          ) : (
+            <Badge variant="outline">من غير حساب</Badge>
+          )}
           <Badge variant={technician.isActive ? "success" : "outline"}>
             {technician.isActive ? "مفعّل" : "معطّل"}
           </Badge>
@@ -100,7 +115,7 @@ export default async function AdminTechniciansPage({ searchParams }: PageProps<"
 
   return (
     <PageMain>
-      <PageHeader title="إدارة الفنيين" description="أضف الفنيين وعدّل بياناتهم وتحكم في ظهورهم للزوار." />
+      <PageHeader title="إدارة الفنيين" description="أضف الفنيين من هنا على طول: حساب الفني يتربط فورًا لو مسجل، أو يتحفظ إيميله ويتربط تلقائيًا أول ما يسجل." />
       <Container className="flex flex-col gap-6 py-10">
         {deleted && (
           <p role="status" className="rounded-md border border-primary p-3 font-bold text-primary">
@@ -144,7 +159,7 @@ export default async function AdminTechniciansPage({ searchParams }: PageProps<"
           <EmptyState
             icon={Wrench}
             title="لم تُضف فنيين بعد"
-            description="ابدأ بإضافة أول فني، ثم انشره ليظهر في دليل الفنيين."
+            description="ابدأ بإضافة أول فني ببياناته وإيميله، وحسابه هيتربط من نفس الخطوة."
           >
             <Button asChild>
               <Link href="/admin/technicians/new">إضافة أول فني</Link>

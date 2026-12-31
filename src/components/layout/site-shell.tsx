@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { GmailSignInInvite } from "@/features/auth/gmail-signin-invite";
 import { CompareBar } from "@/features/products/components/compare";
 
 import { MobileActionBar } from "./mobile-action-bar";
@@ -22,6 +23,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <SiteFooter />
       <CompareBar />
       <MobileActionBar />
+      {/* Homepage only, anonymous visitors only; dismissible for a month. */}
+      <GmailSignInInvite />
     </div>
   );
 }
