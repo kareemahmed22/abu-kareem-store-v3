@@ -10,9 +10,9 @@ import { listPendingChanges, reviewTechnicianChangeRecord } from "./service";
 import type { OwnerNotifications, ReviewState } from "./types";
 
 /**
- * The homepage bell asks this on load. It is a soft probe, not a protected
+ * The header bell asks this on load. It is a soft probe, not a protected
  * page: anyone who is not the active owner simply gets `owner: false` and no
- * bell, instead of a redirect away from the homepage. The requests
+ * bell, instead of a redirect away from the page they are on. The requests
  * themselves are read with the caller's rights, and RLS returns them only to
  * the owner, so even a forged call learns nothing.
  */

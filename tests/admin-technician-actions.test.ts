@@ -6,6 +6,11 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   redirect: vi.fn(),
   service: {
+    technicianAdminMessages: {
+      createdLinked: "تمت إضافة الفني وربط حسابه، وبقى دوره فني على طول.",
+      createdPending: "تمت إضافة الفني، وإيميله محفوظ كربط معلّق.",
+      createdNone: "تمت إضافة الفني من غير حساب.",
+    },
     createTechnicianRecord: vi.fn(),
     updateTechnicianRecord: vi.fn(),
     deleteTechnicianRecord: vi.fn(),
@@ -59,7 +64,9 @@ describe.each(Object.entries(calls))("action %s", (_name, run) => {
     await expect(run()).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.requirePermission).toHaveBeenCalledWith("technicians:manage", "/admin");
     expect(mocks.createClient).not.toHaveBeenCalled();
-    for (const fn of Object.values(mocks.service)) expect(fn).not.toHaveBeenCalled();
+    for (const fn of Object.values(mocks.service)) {
+      if (typeof fn === "function") expect(fn).not.toHaveBeenCalled();
+    }
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 });
@@ -73,13 +80,20 @@ describe("createTechnician", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("revalidates the directory and goes to the new technician", async () => {
-    mocks.service.createTechnicianRecord.mockResolvedValue({ ok: true, id: ID });
-    await expect(createTechnician(initial, data())).rejects.toThrow("NEXT_REDIRECT");
+  it("revalidates and returns the new id with its link outcome for the photo step", async () => {
+    mocks.service.createTechnicianRecord.mockResolvedValue({
+      ok: true,
+      id: ID,
+      linkStatus: "pending",
+    });
+    const state = await createTechnician(initial, data());
     expect(mocks.service.createTechnicianRecord).toHaveBeenCalledWith(DB, expect.any(FormData));
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/technicians");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith(`/admin/technicians/${ID}`);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/technicians", "layout");
-    expect(mocks.redirect).toHaveBeenCalledWith(`/admin/technicians/${ID}?created=1`);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ status: "success", technicianId: ID, linkStatus: "pending" });
+    expect(state.message).toContain("ربط معلّق");
   });
 });
 

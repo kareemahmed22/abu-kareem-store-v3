@@ -15,7 +15,7 @@ import {
   TechnicianVisibilityButton,
 } from "@/features/admin-technicians/components/technician-row-actions";
 import { initialTechnicianFormState } from "@/features/admin-technicians/types";
-import { OwnerNotifications } from "@/features/technician-change-requests/components/owner-notifications";
+import { OwnerNotificationBell } from "@/features/technician-change-requests/components/owner-notifications";
 
 const action = vi.fn(async () => initialTechnicianFormState);
 
@@ -61,9 +61,26 @@ describe("technician row actions", () => {
   });
 });
 
-describe("OwnerNotifications bell", () => {
+describe("OwnerNotificationBell in the header", () => {
   it("renders nothing before the server says the visitor is the owner", () => {
-    expect(renderToStaticMarkup(<OwnerNotifications />)).toBe("");
+    expect(renderToStaticMarkup(<OwnerNotificationBell />)).toBe("");
+  });
+
+  it("lives in the site header on every page, not on the homepage", () => {
+    const header = readFileSync(
+      join(__dirname, "..", "src/components/layout/site-header.tsx"),
+      "utf8",
+    );
+    expect(header).toContain("OwnerNotificationBell");
+    const home = readFileSync(join(__dirname, "..", "src/app/(public)/page.tsx"), "utf8");
+    expect(home).not.toContain("OwnerNotification");
+    // The header survives navigation, so the counter refreshes per page.
+    const source = readFileSync(
+      join(__dirname, "..", "src/features/technician-change-requests/components/owner-notifications.tsx"),
+      "utf8",
+    );
+    expect(source).toContain("usePathname");
+    expect(source).toContain("إشعارات المالك");
   });
 
   it("shows the bell with a counter and approve/reject with previews", () => {

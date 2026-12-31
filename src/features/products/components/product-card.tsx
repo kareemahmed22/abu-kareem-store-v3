@@ -70,7 +70,7 @@ export function ProductCard({ product, headingLevel: Heading = "h3" }: ProductCa
         <CompareToggle
           item={{ slug: product.slug, name: product.name, image: image?.src }}
           tooltipSide="bottom"
-          className="size-10 min-h-10 min-w-10 shadow-card backdrop-blur sm:size-11 sm:min-h-11 sm:min-w-11"
+          className="size-10 min-h-10 min-w-10 shadow-card sm:size-11 sm:min-h-11 sm:min-w-11"
         />
       </div>
       <div className="flex flex-1 flex-col gap-0.5 p-3 sm:gap-1.5 sm:p-5">

@@ -13,6 +13,16 @@ export type FakeOptions = {
   product_images?: Row[];
   technicians?: Row[];
   technician_change_requests?: Row[];
+  /** Auth accounts for the technician link RPCs: email, confirmation, role. */
+  accounts?: Array<{
+    id: string;
+    email: string;
+    confirmed?: boolean;
+    role?: string;
+    isActive?: boolean;
+  }>;
+  /** The signed-in admin/owner calling the link RPCs (self-link checks). */
+  actorId?: string;
   /** Make the approve/reject RPC fail with this error. */
   failReview?: { code: string; message: string };
   /** Existing Storage objects: a path, or a path with its bytes. */
@@ -219,9 +229,125 @@ export function makeFakeDb(options: FakeOptions = {}) {
     }),
   };
 
-  /** Mirrors approve/reject_technician_change in the migration. */
-  async function rpc(fn: string, args: { request_id?: string } = {}) {
+  const accounts = (options.accounts ?? []).map((account) => ({
+    confirmed: true,
+    role: "customer",
+    isActive: true,
+    ...account,
+  }));
+
+  /** Mirrors private.link_technician_by_email in the pending-link migration. */
+  type LinkOutcome =
+    | { status: "linked" | "pending" | "none"; error: null }
+    | { status: null; error: { code: string; message: string } };
+  function linkTechnician(technician: Row, rawEmail: unknown): LinkOutcome {
+    const email =
+      typeof rawEmail === "string" && rawEmail.trim() ? rawEmail.trim().toLowerCase() : null;
+    const fail = (code: string, message: string): LinkOutcome => ({
+      status: null,
+      error: { code, message },
+    });
+    if (technician.profile_id) {
+      const linked = accounts.find((account) => account.id === technician.profile_id);
+      if (email && linked && linked.email.toLowerCase() === email) return { status: "linked", error: null };
+      return fail("23505", "technician_already_linked");
+    }
+    if (!email) {
+      technician.pending_email = null;
+      return { status: "none", error: null };
+    }
+    if (
+      tables.technicians!.some(
+        (row) => row.id !== technician.id && row.pending_email === email,
+      )
+    ) {
+      return fail("23505", "pending_email_taken");
+    }
+    const account = accounts.find((item) => item.email.toLowerCase() === email);
+    if (!account || !account.confirmed) {
+      technician.pending_email = email;
+      return { status: "pending", error: null };
+    }
+    if (account.id === options.actorId) return fail("42501", "cannot_modify_self");
+    if (account.role === "owner") return fail("42501", "cannot_modify_owner");
+    if (account.role === "admin") return fail("42501", "account_is_admin");
+    if (!account.isActive) return fail("42501", "account_inactive");
+    if (
+      tables.technicians!.some(
+        (row) => row.id !== technician.id && row.profile_id === account.id,
+      )
+    ) {
+      return fail("23505", "account_already_linked");
+    }
+    account.role = "technician";
+    account.isActive = true;
+    technician.profile_id = account.id;
+    technician.pending_email = null;
+    return { status: "linked", error: null };
+  }
+
+  /** Mirrors the technician link RPCs and approve/reject_technician_change. */
+  async function rpc(fn: string, args: Record<string, unknown> = {}) {
     calls.push(`rpc ${fn}`);
+    if (fn === "list_technician_account_links") {
+      return {
+        data: tables.technicians!
+          .filter((row) => row.profile_id || row.pending_email)
+          .map((row) => ({
+            technician_id: row.id,
+            link_status: row.profile_id ? "linked" : "pending",
+            email: row.profile_id
+              ? (accounts.find((account) => account.id === row.profile_id)?.email.toLowerCase() ??
+                null)
+              : row.pending_email,
+          })),
+        error: null,
+      };
+    }
+    if (fn === "create_technician_with_account_link") {
+      if (options.failInsert === "technicians") {
+        return { data: null, error: { code: "XX000", message: "failInsert technicians" } };
+      }
+      if (tables.technicians!.some((row) => row.slug === args.p_slug)) {
+        return {
+          data: null,
+          error: {
+            code: "23505",
+            message: 'duplicate key value violates unique constraint "technicians_slug_key"',
+          },
+        };
+      }
+      const row: Row = {
+        id: nextId(),
+        name: args.p_name,
+        slug: args.p_slug,
+        phone: args.p_phone,
+        whatsapp: args.p_whatsapp,
+        description: args.p_description,
+        specialties: args.p_specialties,
+        service_areas: args.p_service_areas,
+        is_active: true,
+        is_published: args.p_is_published,
+        sort_order: 0,
+        profile_id: null,
+        pending_email: null,
+      };
+      const linked = linkTechnician(row, args.p_email);
+      if (linked.error) return { data: null, error: linked.error }; // atomic: no record kept
+      tables.technicians!.push(row);
+      calls.push("insert technicians");
+      return { data: [{ technician_id: row.id, link_status: linked.status }], error: null };
+    }
+    if (fn === "set_technician_account_email") {
+      const technician = tables.technicians!.find((row) => row.id === args.p_technician_id);
+      if (!technician) return { data: null, error: { code: "P0002", message: "technician_not_found" } };
+      const linked = linkTechnician(technician, args.p_email);
+      if (linked.error) return { data: null, error: linked.error };
+      return {
+        data: [{ technician_id: technician.id, link_status: linked.status }],
+        error: null,
+      };
+    }
     if (options.failReview) return { data: null, error: options.failReview };
     const request = tables.technician_change_requests!.find((row) => row.id === args.request_id);
     if (!request) return { data: null, error: { code: "P0002", message: "change_request_not_found" } };
@@ -262,6 +388,7 @@ export function makeFakeDb(options: FakeOptions = {}) {
     // The service only needs these members of the real client.
     db: { from: builder, storage, rpc } as never,
     tables,
+    accounts,
     objects,
     calls,
     tickets,

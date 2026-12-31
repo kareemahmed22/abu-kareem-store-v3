@@ -18,6 +18,7 @@ const form = (values: Record<string, string> = {}) => {
   const base: Record<string, string> = {
     name: "أحمد علي",
     slug: "",
+    email: "",
     phone: "01012345678",
     whatsapp: "",
     description: "",
@@ -30,6 +31,7 @@ const form = (values: Record<string, string> = {}) => {
   for (const [key, value] of Object.entries({ ...base, ...values })) data.set(key, value);
   return data;
 };
+const ACCOUNT_ID = "00000000-0000-4000-8000-0000000000c1";
 const existing = (over: Record<string, unknown> = {}) => ({
   id: ID,
   name: "قديم",
@@ -247,5 +249,140 @@ describe("setTechnicianPublishedRecord", () => {
       messages.notFound,
     );
     expect((await setTechnicianPublishedRecord(db, "not-a-uuid", false)).message).toBe(messages.notFound);
+  });
+});
+
+describe("createTechnicianRecord account link", () => {
+  it("links a confirmed account immediately and grants the technician role", async () => {
+    const { db, tables, accounts } = makeFakeDb({
+      accounts: [{ id: ACCOUNT_ID, email: "tech@example.com" }],
+    });
+    const result = await createTechnicianRecord(db, form({ email: "Tech@Example.com" }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.linkStatus).toBe("linked");
+    expect(tables.technicians![0]).toMatchObject({ profile_id: ACCOUNT_ID, pending_email: null });
+    expect(accounts[0]).toMatchObject({ role: "technician", isActive: true });
+  });
+
+  it("saves an unregistered email as a pending link", async () => {
+    const { db, tables } = makeFakeDb();
+    const result = await createTechnicianRecord(db, form({ email: "new@example.com" }));
+    expect(result.ok && result.linkStatus).toBe("pending");
+    expect(tables.technicians![0]).toMatchObject({
+      profile_id: null,
+      pending_email: "new@example.com",
+    });
+  });
+
+  it("keeps an unconfirmed account pending until it confirms", async () => {
+    const { db, tables, accounts } = makeFakeDb({
+      accounts: [{ id: ACCOUNT_ID, email: "tech@example.com", confirmed: false }],
+    });
+    const result = await createTechnicianRecord(db, form({ email: "tech@example.com" }));
+    expect(result.ok && result.linkStatus).toBe("pending");
+    expect(tables.technicians![0]!.pending_email).toBe("tech@example.com");
+    expect(accounts[0]!.role).toBe("customer");
+  });
+
+  it("creates without an account when the email is blank", async () => {
+    const { db, tables } = makeFakeDb();
+    const result = await createTechnicianRecord(db, form());
+    expect(result.ok && result.linkStatus).toBe("none");
+    expect(tables.technicians![0]).toMatchObject({ profile_id: null, pending_email: null });
+  });
+
+  it("refuses an email pending on another record and creates nothing", async () => {
+    const { db, tables } = makeFakeDb({
+      technicians: [existing({ pending_email: "tech@example.com" })],
+    });
+    const result = await createTechnicianRecord(db, form({ email: "tech@example.com" }));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.state.fieldErrors?.email).toBe(messages.emailPendingTaken);
+    expect(tables.technicians).toHaveLength(1);
+  });
+
+  it.each([
+    ["the caller's own account", { id: ACCOUNT_ID, email: "me@example.com" }, ACCOUNT_ID, messages.emailSelf],
+    ["an owner account", { id: ACCOUNT_ID, email: "boss@example.com", role: "owner" }, undefined, messages.emailShopAccount],
+    ["a manager account", { id: ACCOUNT_ID, email: "boss@example.com", role: "admin" }, undefined, messages.emailShopAccount],
+    ["a deactivated account", { id: ACCOUNT_ID, email: "off@example.com", isActive: false }, undefined, messages.emailInactive],
+  ])("refuses linking %s and creates nothing", async (_label, account, actorId, message) => {
+    const { db, tables } = makeFakeDb({ accounts: [account], actorId });
+    const result = await createTechnicianRecord(db, form({ email: account.email }));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.state.fieldErrors?.email).toBe(message);
+    expect(tables.technicians).toHaveLength(0);
+  });
+
+  it("refuses an account already linked to another record", async () => {
+    const { db, tables } = makeFakeDb({
+      accounts: [{ id: ACCOUNT_ID, email: "tech@example.com", role: "technician" }],
+      technicians: [existing({ profile_id: ACCOUNT_ID })],
+    });
+    const result = await createTechnicianRecord(db, form({ email: "tech@example.com" }));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.state.fieldErrors?.email).toBe(messages.emailAccountLinked);
+    expect(tables.technicians).toHaveLength(1);
+  });
+});
+
+describe("updateTechnicianRecord account link", () => {
+  it("links an existing record when the email is added in the edit form", async () => {
+    const { db, tables, accounts } = makeFakeDb({
+      technicians: [existing()],
+      accounts: [{ id: ACCOUNT_ID, email: "tech@example.com" }],
+    });
+    const state = await updateTechnicianRecord(db, ID, form({ email: "tech@example.com" }));
+    expect(state.status).toBe("success");
+    expect(state.linkStatus).toBe("linked");
+    expect(state.message).toBe(messages.savedLinked);
+    expect(tables.technicians![0]!.profile_id).toBe(ACCOUNT_ID);
+    expect(accounts[0]!.role).toBe("technician");
+  });
+
+  it("saves, changes and clears a pending email", async () => {
+    const { db, tables } = makeFakeDb({ technicians: [existing()] });
+    let state = await updateTechnicianRecord(db, ID, form({ email: "wait@example.com" }));
+    expect(state.linkStatus).toBe("pending");
+    expect(state.message).toBe(messages.savedPending);
+    expect(tables.technicians![0]!.pending_email).toBe("wait@example.com");
+
+    state = await updateTechnicianRecord(db, ID, form({ email: "other@example.com" }));
+    expect(tables.technicians![0]!.pending_email).toBe("other@example.com");
+
+    state = await updateTechnicianRecord(db, ID, form({ email: "" }));
+    expect(state.linkStatus).toBe("none");
+    expect(tables.technicians![0]!.pending_email).toBeNull();
+  });
+
+  it("re-saving a linked technician's own email is a no-op success", async () => {
+    const { db, tables } = makeFakeDb({
+      technicians: [existing({ profile_id: ACCOUNT_ID })],
+      accounts: [{ id: ACCOUNT_ID, email: "tech@example.com", role: "technician" }],
+    });
+    const state = await updateTechnicianRecord(db, ID, form({ email: "tech@example.com" }));
+    expect(state.status).toBe("success");
+    expect(state.linkStatus).toBe("linked");
+    expect(tables.technicians![0]!.profile_id).toBe(ACCOUNT_ID);
+  });
+
+  it("refuses re-pointing a linked record, and says the data was saved", async () => {
+    const { db, tables } = makeFakeDb({
+      technicians: [existing({ profile_id: ACCOUNT_ID })],
+      accounts: [{ id: ACCOUNT_ID, email: "tech@example.com", role: "technician" }],
+    });
+    const state = await updateTechnicianRecord(
+      db,
+      ID,
+      form({ name: "اسم جديد", email: "someone-else@example.com" }),
+    );
+    expect(state.status).toBe("error");
+    expect(state.fieldErrors?.email).toBe(messages.emailRecordLinked);
+    expect(state.message).toContain(messages.linkFailedAfterSave);
+    expect(tables.technicians![0]).toMatchObject({ name: "اسم جديد", profile_id: ACCOUNT_ID });
   });
 });

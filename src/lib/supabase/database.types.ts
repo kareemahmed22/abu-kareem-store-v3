@@ -133,8 +133,10 @@ export type Database = {
           is_published: boolean;
           sort_order: number;
           photo_path: string | null;
-          /** The login account linked by the owner, or null. Written only by the owner RPCs. */
+          /** The login account linked to this technician, or null. Written only by the guarded RPCs. */
           profile_id: string | null;
+          /** Email waiting to be claimed on registration, or null. No API grant; admins read it via list_technician_account_links. */
+          pending_email: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -266,6 +268,32 @@ export type Database = {
       grant_technician_by_email: {
         Args: { target_email: string; target_technician_id: string };
         Returns: AccountFunctionReturns;
+      };
+      create_technician_with_account_link: {
+        Args: {
+          p_name: string;
+          p_slug: string;
+          p_phone: string;
+          p_whatsapp: string | null;
+          p_description: string | null;
+          p_specialties: string[];
+          p_service_areas: string[];
+          p_is_published: boolean;
+          p_email: string | null;
+        };
+        Returns: { technician_id: string; link_status: "linked" | "pending" | "none" }[];
+      };
+      set_technician_account_email: {
+        Args: { p_technician_id: string; p_email: string | null };
+        Returns: { technician_id: string; link_status: "linked" | "pending" | "none" }[];
+      };
+      list_technician_account_links: {
+        Args: Record<never, never>;
+        Returns: {
+          technician_id: string;
+          link_status: "linked" | "pending";
+          email: string | null;
+        }[];
       };
       set_account_access: {
         Args: { target_id: string; new_role: UserRole; new_is_active: boolean };

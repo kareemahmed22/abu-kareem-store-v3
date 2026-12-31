@@ -37,7 +37,7 @@ export function ServicesTicker() {
   return (
     <div
       dir="ltr"
-      className="ticker-mask overflow-hidden border-b border-border bg-card/60 py-2.5 backdrop-blur sm:py-3.5"
+      className="ticker-mask overflow-hidden border-b border-border bg-card/80 py-2.5 sm:py-3.5"
     >
       <div className="animate-ticker flex w-max">
         {row(false)}

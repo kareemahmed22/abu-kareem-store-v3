@@ -3,8 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 
 import {
   parseSessionPaths,
@@ -41,13 +40,20 @@ export function VisitTracker() {
       // Mark before sending so a slow network cannot double-count on re-render.
       sessionStorage.setItem(SESSION_PATHS_KEY, JSON.stringify([...sessionPaths, path]));
 
-      void createClient()
-        .from("page_views")
-        .insert({ visitor_id: visitorId, path })
-        .then(
-          () => undefined,
-          () => undefined,
-        );
+      // Plain fetch, not the Supabase client: counting a visit must not
+      // pull the whole client library into every public page.
+      const { url, publishableKey } = getSupabaseEnv();
+      void fetch(`${url}/rest/v1/page_views`, {
+        method: "POST",
+        headers: {
+          apikey: publishableKey,
+          Authorization: `Bearer ${publishableKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({ visitor_id: visitorId, path }),
+        keepalive: true,
+      }).catch(() => undefined);
     } catch {
       // Storage can be unavailable (private mode); counting is optional.
     }

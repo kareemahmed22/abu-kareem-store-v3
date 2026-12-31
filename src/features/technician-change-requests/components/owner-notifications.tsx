@@ -2,11 +2,10 @@
 
 import { Bell, Check, X } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { formatMobile } from "@/features/technicians/contact";
 import { TechnicianAvatar } from "@/features/technicians/components/technician-avatar";
 import { formatDate, formatNumber } from "@/lib/utils/format";
@@ -67,33 +66,42 @@ function ChangePreview({ request }: { request: PendingTechnicianChange }) {
 }
 
 /**
- * The owner's notification bell on the homepage. It asks the server who is
- * signed in; anyone but the active owner gets nothing rendered. For the
- * owner it shows how many technician change requests are waiting and opens
- * them with a preview and approve/reject for each.
+ * The owner's notification bell in the top bar (site header), on every page.
+ * It asks the server who is signed in; anyone but the active owner gets
+ * nothing rendered. For the owner it shows a counter of technician change
+ * requests waiting and opens them with a preview and approve/reject for
+ * each. The count refreshes on navigation and when the dialog opens, so it
+ * never goes stale while the owner moves around the site.
  */
-export function OwnerNotifications() {
+export function OwnerNotificationBell() {
+  const pathname = usePathname();
   const [notifications, setNotifications] = useState<Notifications | null>(null);
   const [open, setOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const ownerKnown = useRef(false);
+  const probed = useRef(false);
 
   const load = useCallback(async () => {
     const next = await getOwnerTechnicianNotifications().catch(() => null);
-    if (next) setNotifications(next);
+    if (next) {
+      ownerKnown.current = next.owner;
+      setNotifications(next);
+    }
   }, []);
 
+  // The header survives client navigation: probe once, then refresh the
+  // counter per page only once the visitor is known to be the owner.
   useEffect(() => {
-    let cancelled = false;
+    if (probed.current && !ownerKnown.current) return;
+    probed.current = true;
     getOwnerTechnicianNotifications()
       .then((next) => {
-        if (!cancelled) setNotifications(next);
+        ownerKnown.current = next.owner;
+        setNotifications(next);
       })
       .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  }, [pathname]);
 
   if (!notifications?.owner) return null;
 
@@ -123,39 +131,36 @@ export function OwnerNotifications() {
   }
 
   return (
-    <Container className="pt-6">
-      <section aria-label="إشعارات المالك">
-      <Card className="bg-aurora-wash flex flex-wrap items-center gap-3 p-4">
-        <span className="relative flex size-11 shrink-0 items-center justify-center rounded-full border border-signal/40 bg-signal-soft text-signal">
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) void load();
+      }}
+    >
+      <Dialog.Trigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="relative shrink-0 rounded-full border border-border bg-card/85 shadow-card hover:border-signal hover:text-signal"
+          aria-label={
+            count > 0
+              ? `إشعارات المالك: ${formatNumber(count)} طلب تعديل من الفنيين في انتظار موافقتك`
+              : "إشعارات المالك: مفيش طلبات تعديل من الفنيين في الانتظار"
+          }
+        >
           <Bell aria-hidden="true" className="size-5" />
           {count > 0 && (
-            <span className="absolute -top-1 -end-1 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-black text-destructive-foreground">
+            <span
+              aria-hidden="true"
+              className="absolute -top-1 -end-1 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-black text-destructive-foreground"
+            >
               {formatNumber(count)}
             </span>
           )}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="font-extrabold">إشعارات المالك</h2>
-          <p className="text-sm text-muted-foreground">
-            {count > 0
-              ? `في ${formatNumber(count)} طلب تعديل من الفنيين في انتظار موافقتك.`
-              : "مفيش طلبات تعديل من الفنيين في الانتظار دلوقتي."}
-          </p>
-        </div>
-        <Dialog.Root
-          open={open}
-          onOpenChange={(next) => {
-            setOpen(next);
-            if (next) void load();
-          }}
-        >
-          <Dialog.Trigger asChild>
-            <Button type="button" variant={count > 0 ? "default" : "secondary"}>
-              <Bell aria-hidden="true" />
-              طلبات تعديل الفنيين
-              {count > 0 && <span>({formatNumber(count)})</span>}
-            </Button>
-          </Dialog.Trigger>
+        </Button>
+      </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in" />
             <Dialog.Content className="bg-aurora-wash fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-3xl border bg-card p-6 text-card-foreground shadow-raised data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:zoom-in-95">
@@ -240,9 +245,6 @@ export function OwnerNotifications() {
               </Dialog.Close>
             </Dialog.Content>
           </Dialog.Portal>
-        </Dialog.Root>
-      </Card>
-      </section>
-    </Container>
+    </Dialog.Root>
   );
 }

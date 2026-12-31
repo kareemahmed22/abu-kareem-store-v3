@@ -1,24 +1,6 @@
 import { z } from "zod";
 
-/** Returns true for keys that bypass Row Level Security and must stay server-side. */
-function isPrivilegedKey(key: string): boolean {
-  if (key.startsWith("sb_secret_")) return true;
-
-  // Legacy keys are JWTs whose payload carries the role.
-  const payload = key.split(".")[1];
-  if (!payload) return false;
-  try {
-    const decoded: unknown = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
-    return (
-      typeof decoded === "object" &&
-      decoded !== null &&
-      "role" in decoded &&
-      decoded.role === "service_role"
-    );
-  } catch {
-    return false;
-  }
-}
+import { isPrivilegedKey } from "@/lib/supabase/env";
 
 export const supabaseEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url({ protocol: /^https?$/ }),

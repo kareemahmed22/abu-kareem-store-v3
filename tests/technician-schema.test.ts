@@ -16,6 +16,8 @@ const photoFile = readdirSync(dir).find((name) => name.endsWith("_technician_pho
 const photoSql = photoFile ? readFileSync(join(dir, photoFile), "utf8") : "";
 const accountsFile = readdirSync(dir).find((name) => name.endsWith("_technician_accounts.sql"));
 const accountsSql = accountsFile ? readFileSync(join(dir, accountsFile), "utf8") : "";
+const pendingFile = readdirSync(dir).find((name) => name.endsWith("_technician_pending_account_link.sql"));
+const pendingSql = pendingFile ? readFileSync(join(dir, pendingFile), "utf8") : "";
 
 type Row = Database["public"]["Tables"]["technicians"]["Row"];
 type Insert = Database["public"]["Tables"]["technicians"]["Insert"];
@@ -29,6 +31,7 @@ function sqlColumns() {
     .filter((name) => name !== "constraint");
   if (photoSql.includes("add column photo_path")) columns.push("photo_path");
   if (accountsSql.includes("add column profile_id")) columns.push("profile_id");
+  if (pendingSql.includes("add column pending_email")) columns.push("pending_email");
   return columns.sort();
 }
 
@@ -36,7 +39,7 @@ describe("technicians migration and TypeScript types", () => {
   it("has a Row type with exactly the table's columns", () => {
     const row: Row = {
       id: "", name: "", slug: "", phone: "", whatsapp: null, description: null, specialties: [],
-      service_areas: [], is_active: true, is_published: false, sort_order: 0, photo_path: null, profile_id: null, created_at: "", updated_at: "",
+      service_areas: [], is_active: true, is_published: false, sort_order: 0, photo_path: null, profile_id: null, pending_email: null, created_at: "", updated_at: "",
     };
     expect(Object.keys(row).sort()).toEqual(sqlColumns());
   });
@@ -111,6 +114,39 @@ describe("technicians migration and TypeScript types", () => {
     expect(accountsSql).toContain("technicians.profile_id = (select auth.uid())");
     // The public directory never reads the account link.
     expect(technicianColumns).not.toContain("profile_id");
+  });
+
+  it("adds the pending-email link: private column, guarded RPCs, claim trigger", () => {
+    expect(pendingSql).toContain("add column pending_email text");
+    expect(pendingSql).toContain("technicians_pending_email_key");
+    expect(pendingSql).toContain("technicians_link_state_check");
+    // No API grant on the pending email in any direction; admins read it
+    // only through the guarded list RPC, and the public directory never does.
+    expect(pendingSql).not.toMatch(/grant (select|insert|update|delete)[^;]*pending_email/);
+    expect(technicianColumns).not.toContain("pending_email");
+    expect(pendingSql).toContain("new.pending_email is distinct from old.pending_email");
+    // Owner and manager both pass the active-admin check inside the RPCs.
+    expect(pendingSql).toContain("create function public.create_technician_with_account_link(");
+    expect(pendingSql).toContain("create function public.set_technician_account_email(");
+    expect(pendingSql).toContain("create function public.list_technician_account_links()");
+    expect(pendingSql.match(/private\.is_active_admin\(\)/g)?.length).toBeGreaterThanOrEqual(3);
+    // Registration claims the pending link only for a confirmed email.
+    expect(pendingSql).toContain("create trigger on_auth_user_technician_claim");
+    expect(pendingSql).toContain("after insert or update of email, email_confirmed_at on auth.users");
+    expect(pendingSql).toContain("new.email_confirmed_at is null");
+    for (const refusal of [
+      "pending_email_taken",
+      "account_is_admin",
+      "account_inactive",
+      "cannot_modify_self",
+      "cannot_modify_owner",
+    ]) {
+      expect(pendingSql).toContain(refusal);
+    }
+    // Anon cannot call the link RPCs.
+    expect(pendingSql).toMatch(/revoke all on function public\.create_technician_with_account_link\([\s\S]*?from public, anon/);
+    expect(pendingSql).toMatch(/revoke all on function public\.set_technician_account_email\(uuid, text\) from public, anon/);
+    expect(pendingSql).toMatch(/revoke all on function public\.list_technician_account_links\(\) from public, anon/);
   });
 
   it("selects for the public directory only columns that are safe to show", () => {

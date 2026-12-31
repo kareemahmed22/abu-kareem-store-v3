@@ -117,7 +117,7 @@ export function CompareBar() {
   if (list.length === 0) return null;
   const ready = list.length >= MIN_COMPARE;
   return (
-    <div className="compare-bar fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 transition-[opacity,transform,visibility] duration-300 md:inset-x-auto md:bottom-5 md:end-5 md:w-[26rem]">
+    <div className="compare-bar fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 transition-[opacity,transform,visibility] duration-300 md:inset-x-auto md:bottom-5 md:end-5 md:w-[26rem]">
       <div className="card-glass flex items-center gap-2 rounded-2xl p-2.5 shadow-raised animate-in fade-in slide-in-from-bottom-3 motion-reduce:animate-none">
         <div className="flex -space-x-2 space-x-reverse">
           {list.map((item) => (

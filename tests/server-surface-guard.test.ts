@@ -38,8 +38,13 @@ describe("server surface", () => {
       expect(source, file).not.toMatch(/export\s+(const|let|default)/);
       return [...source.matchAll(/export\s+(?:async\s+)?function\s+(\w+)/g)].map((match) => match[1]);
     };
-    // signIn and signOut change only the caller's own session; neither reads data.
-    expect(exportsOf("src/features/auth/actions.ts").sort()).toEqual(["signIn", "signOut"]);
+    // signIn and signOut change only the caller's own session; getSignedInState
+    // is the Gmail invitation's claims-only probe and returns no data.
+    expect(exportsOf("src/features/auth/actions.ts").sort()).toEqual([
+      "getSignedInState",
+      "signIn",
+      "signOut",
+    ]);
     // Phase 04C: catalog administration. Each one is checked below.
     expect(exportsOf("src/features/admin-products/actions.ts").sort()).toEqual([
       "abandonImageUpload",

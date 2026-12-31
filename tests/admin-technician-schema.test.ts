@@ -10,6 +10,7 @@ import {
 const valid = {
   name: "أحمد علي",
   slug: "",
+  email: "",
   phone: "01012345678",
   whatsapp: "",
   description: "",
@@ -55,6 +56,7 @@ describe("parseTechnicianForm", () => {
     expect(result.data).toEqual({
       name: "أحمد علي",
       slug: null,
+      email: null,
       phone: "01012345678",
       whatsapp: "01112345678",
       description: "نبذة",
@@ -145,5 +147,20 @@ describe("parseTechnicianForm", () => {
   it("treats a missing field as empty, so a forged request without fields fails cleanly", () => {
     const result = parseTechnicianForm(new FormData());
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("parseTechnicianForm email", () => {
+  it("normalises the account email and keeps it optional", () => {
+    const result = parse({ email: "  Tech@Example.COM " });
+    expect(result.ok && result.data.email).toBe("tech@example.com");
+    const blank = parse({ email: "   " });
+    expect(blank.ok && blank.data.email).toBeNull();
+  });
+
+  it("refuses a malformed email on the email field", () => {
+    const result = parse({ email: "not-an-email" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.fieldErrors.email).toBe(technicianMessages.emailInvalid);
   });
 });
