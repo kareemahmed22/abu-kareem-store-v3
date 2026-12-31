@@ -3,6 +3,7 @@
 import { MessageCircle, Minus, Phone, Plus } from "lucide-react";
 import { useState } from "react";
 
+import { PriceText } from "@/components/shared/price-text";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatNumber } from "@/lib/utils/format";
 import { shopPhoneHref, shopWhatsappHref } from "@/lib/whatsapp";
@@ -54,7 +55,8 @@ export function OrderControls({ productName, pricePiasters }: OrderControlsProps
         </div>
         {total !== null && (
           <p className="text-lg">
-            الإجمالي: <span className="text-2xl font-black text-primary">{formatCurrency(total)}</span>
+            الإجمالي:{" "}
+            <PriceText className="text-2xl font-black text-primary">{formatCurrency(total)}</PriceText>
           </p>
         )}
       </div>

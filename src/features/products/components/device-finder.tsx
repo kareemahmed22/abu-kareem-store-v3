@@ -18,6 +18,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { PriceText } from "@/components/shared/price-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -261,7 +262,7 @@ export function DeviceFinder({ products }: { products: readonly Product[] }) {
                             {product.name}
                           </Link>
                         </h3>
-                        <p className="text-xl font-black text-primary">{price}</p>
+                        <p><PriceText className="text-xl font-black text-primary">{price}</PriceText></p>
                         {entry.reasons.length > 0 && (
                           <div className="mt-1 rounded-xl bg-signal-soft/70 p-3">
                             <p className="text-xs font-black text-primary">ليه مناسب ليك؟</p>

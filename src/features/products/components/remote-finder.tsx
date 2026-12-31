@@ -16,6 +16,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { PriceText } from "@/components/shared/price-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -321,7 +322,7 @@ export function RemoteFinder({ products }: { products: readonly Product[] }) {
                             {product.name}
                           </Link>
                         </h3>
-                        <p className="text-xl font-black text-primary">{formatPrice(product.pricePiasters)}</p>
+                        <p><PriceText className="text-xl font-black text-primary">{formatPrice(product.pricePiasters)}</PriceText></p>
                         <div className="mt-1 rounded-xl bg-signal-soft/70 p-3">
                           <p className="text-xs font-black text-primary">ليه غالبًا متوافق؟</p>
                           <ul className="mt-1 space-y-0.5 text-[13px] font-bold leading-relaxed">

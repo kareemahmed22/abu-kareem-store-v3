@@ -68,10 +68,13 @@ export function CompareToggle({
   item,
   withLabel = false,
   className,
+  tooltipSide = "top",
 }: {
   item: CompareItem;
   withLabel?: boolean;
   className?: string;
+  /** "bottom" when the toggle sits at a card's top corner (tooltip below it). */
+  tooltipSide?: "top" | "bottom";
 }) {
   const { list, toggle } = useCompare();
   const [full, setFull] = useState(false);
@@ -95,7 +98,13 @@ export function CompareToggle({
         {withLabel && (selected ? "في المقارنة" : "قارن")}
       </Button>
       {full && (
-        <span role="status" className="absolute bottom-full start-0 z-20 mb-2 w-44 rounded-lg bg-card p-2 text-xs font-bold shadow-raised">
+        <span
+          role="status"
+          className={cn(
+            "absolute z-20 w-40 max-w-[calc(100vw-2rem)] rounded-lg bg-card p-2 text-xs font-bold shadow-raised",
+            tooltipSide === "bottom" ? "end-0 top-full mt-2" : "start-0 bottom-full mb-2",
+          )}
+        >
           المقارنة آخرها {MAX_COMPARE} منتجات، شيل واحد وحط غيره.
         </span>
       )}
@@ -108,7 +117,7 @@ export function CompareBar() {
   if (list.length === 0) return null;
   const ready = list.length >= MIN_COMPARE;
   return (
-    <div className="fixed inset-x-3 bottom-20 z-40 md:inset-x-auto md:bottom-5 md:end-5 md:w-[26rem]">
+    <div className="compare-bar fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 transition-[opacity,transform,visibility] duration-300 md:inset-x-auto md:bottom-5 md:end-5 md:w-[26rem]">
       <div className="card-glass flex items-center gap-2 rounded-2xl p-2.5 shadow-raised animate-in fade-in slide-in-from-bottom-3 motion-reduce:animate-none">
         <div className="flex -space-x-2 space-x-reverse">
           {list.map((item) => (

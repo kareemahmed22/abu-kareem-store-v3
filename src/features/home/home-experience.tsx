@@ -361,16 +361,18 @@ export function FeaturedRail({ products }: { products: readonly Product[] }) {
           }
         />
       </Container>
+      {/* One compact card plus a clear peek of the next, so the swipe
+          affordance reads at a glance without the card filling the phone. */}
       <ul
         id="featured-rail"
-        className="scroll-smooth relative flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:gap-4 sm:px-6 lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-4 lg:overflow-visible lg:px-8 [&::-webkit-scrollbar]:hidden"
+        className="scroll-smooth relative flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] sm:gap-4 sm:scroll-px-6 sm:px-6 lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-4 lg:overflow-visible lg:px-8 [&::-webkit-scrollbar]:hidden"
       >
         {products.map((product, index) => (
           <li
             key={product.slug}
             data-reveal
             style={{ "--reveal-delay": `${(index % 4) * 70}ms` } as CSSProperties}
-            className="w-[68%] shrink-0 snap-start sm:w-[42%] lg:w-auto"
+            className="w-[62%] max-w-60 shrink-0 snap-start sm:w-[38%] sm:max-w-none lg:w-auto"
           >
             <ProductCard product={product} />
           </li>

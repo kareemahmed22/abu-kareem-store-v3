@@ -7,8 +7,16 @@ describe("Egyptian Arabic formatting", () => {
     expect(formatNumber(25)).toBe("٢٥");
   });
 
-  it("formats amounts in Egyptian pounds", () => {
-    expect(formatCurrency(10)).toContain("ج.م");
+  it("formats amounts in Egyptian pounds with clear Latin digits", () => {
+    // Whole pounds: grouped, no trailing ".00", no bidi marks in the string.
+    expect(formatCurrency(5050)).toBe("5,050 ج.م.");
+    expect(formatCurrency(10)).toBe("10 ج.م.");
+    expect(formatCurrency(0)).toBe("0 ج.م.");
+  });
+
+  it("keeps piasters at two decimals", () => {
+    expect(formatCurrency(125.5)).toBe("125.50 ج.م.");
+    expect(formatCurrency(125.05)).toBe("125.05 ج.م.");
   });
 
   it("formats dates in the Cairo time zone", () => {

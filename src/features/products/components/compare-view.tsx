@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { PriceText } from "@/components/shared/price-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { shopWhatsappHref } from "@/lib/whatsapp";
@@ -139,7 +140,7 @@ export function CompareView({ products }: { products: Product[] }) {
           </thead>
           <tbody className="[&_td]:border-t [&_th]:border-t [&_td]:border-border [&_th]:border-border">
             {row("السعر", chosen.map((product) => formatPrice(product.pricePiasters)), (value) => (
-              <span className="text-lg font-black text-primary">{value}</span>
+              <PriceText className="text-lg font-black text-primary">{value}</PriceText>
             ))}
             {row("التوفر", chosen.map((product) => formatAvailability(product.availability)), (value, product) => (
               <Badge variant={availabilityTone(product.availability)}>{value}</Badge>

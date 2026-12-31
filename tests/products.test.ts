@@ -54,7 +54,8 @@ describe("product query", () => {
 
 describe("product display", () => {
   it("converts piasters and handles a missing price", () => {
-    expect(formatPrice(12550)).toContain("١٢٥٫٥");
+    expect(formatPrice(505000)).toBe("5,050 ج.م.");
+    expect(formatPrice(12550)).toBe("125.50 ج.م.");
     expect(formatPrice(null)).toBe("اسأل عن السعر");
   });
 
