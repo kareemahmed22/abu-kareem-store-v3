@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(32);
 
 -- Fixtures ------------------------------------------------------------------
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
@@ -72,7 +72,7 @@ select throws_ok(
   'P0002', 'account_not_found', 'unknown email is refused');
 select throws_ok(
   $$ select * from public.grant_admin_by_email('unconfirmed@test.invalid') $$,
-  'P0002', 'account_not_found', 'unconfirmed account is refused');
+  '42501', 'email_not_confirmed', 'unconfirmed account is refused distinctly');
 select throws_ok(
   $$ select * from public.grant_admin_by_email('owner@test.invalid') $$,
   '42501', 'cannot_modify_self', 'owner cannot grant themselves');
@@ -81,6 +81,9 @@ select lives_ok(
   $$ select * from public.set_account_access(
        '00000000-0000-4000-8000-0000000000c3', 'admin', false) $$,
   'owner deactivates an admin');
+select throws_ok(
+  $$ select * from public.grant_admin_by_email('target@test.invalid') $$,
+  '42501', 'account_inactive', 'granting a deactivated account is refused, not reactivated');
 select lives_ok(
   $$ select * from public.set_account_access(
        '00000000-0000-4000-8000-0000000000c3', 'customer', true) $$,

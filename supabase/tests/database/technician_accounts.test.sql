@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(67);
+select plan(70);
 
 -- Fixtures ------------------------------------------------------------------
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
@@ -20,9 +20,10 @@ update public.profiles set role = 'owner'
   where id in ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000d8');
 update public.profiles set role = 'admin'
   where id = '00000000-0000-4000-8000-0000000000d2';
--- The grant target starts inactive, to prove granting reactivates.
+-- The customer starts inactive, to prove granting refuses instead of
+-- silently reactivating (20261231140000).
 update public.profiles set is_active = false
-  where id = '00000000-0000-4000-8000-0000000000d3';
+  where id = '00000000-0000-4000-8000-0000000000d7';
 -- The second technician is linked directly, as if granted earlier.
 update public.profiles set role = 'technician'
   where id = '00000000-0000-4000-8000-0000000000d6';
@@ -83,7 +84,7 @@ select is((select role::text from public.profiles
   'technician', 'granted account became technician');
 select ok((select is_active from public.profiles
            where id = '00000000-0000-4000-8000-0000000000d3'),
-  'granted account is reactivated');
+  'granted account is active');
 select is((select profile_id from public.technicians
            where id = '00000000-0000-4000-8000-000000000b01'),
   '00000000-0000-4000-8000-0000000000d3'::uuid, 'the record is linked to the account');
@@ -127,7 +128,7 @@ select throws_ok(
 select throws_ok(
   $$ select * from public.grant_technician_by_email(
        'tech-unconfirmed@test.invalid', '00000000-0000-4000-8000-000000000b02') $$,
-  'P0002', 'account_not_found', 'an unconfirmed account is refused');
+  '42501', 'email_not_confirmed', 'an unconfirmed account is refused distinctly');
 select throws_ok(
   $$ select * from public.grant_technician_by_email(
        'tech-owner@test.invalid', '00000000-0000-4000-8000-000000000b02') $$,
@@ -136,6 +137,14 @@ select throws_ok(
   $$ select * from public.grant_technician_by_email(
        'tech-owner2@test.invalid', '00000000-0000-4000-8000-000000000b02') $$,
   '42501', 'cannot_modify_owner', 'another owner cannot be made a technician');
+select throws_ok(
+  $$ select * from public.grant_technician_by_email(
+       'tech-admin@test.invalid', '00000000-0000-4000-8000-000000000b02') $$,
+  '42501', 'account_is_admin', 'a shop manager is never demoted by the grant form');
+select throws_ok(
+  $$ select * from public.grant_technician_by_email(
+       'tech-customer@test.invalid', '00000000-0000-4000-8000-000000000b02') $$,
+  '42501', 'account_inactive', 'a deactivated account is refused, not reactivated');
 
 -- An admin is not the owner ---------------------------------------------------
 set local request.jwt.claims =
@@ -341,6 +350,12 @@ select is((select role::text from public.profiles
 set local role authenticated;
 set local request.jwt.claims =
   '{"sub": "00000000-0000-4000-8000-0000000000d1", "role": "authenticated"}';
+-- The account is an admin now: the grant form refuses to demote it, so the
+-- owner lowers the role first, exactly as the refusal message says.
+select lives_ok(
+  $$ select * from public.set_account_access(
+       '00000000-0000-4000-8000-0000000000d3', 'customer', true) $$,
+  'the owner lowers the admin back to customer first');
 select lives_ok(
   $$ select * from public.grant_technician_by_email(
        'tech-target@test.invalid', '00000000-0000-4000-8000-000000000b01') $$,

@@ -10,7 +10,7 @@ import {
   updateTechnicianRecord,
 } from "@/features/admin-technicians/service";
 
-import { makeFakeDb } from "./helpers/fake-db";
+import { makeFakeDb, type FakeOptions } from "./helpers/fake-db";
 
 const ID = "00000000-0000-4000-8000-0000000000b1";
 const form = (values: Record<string, string> = {}) => {
@@ -417,6 +417,59 @@ describe("adding a technician registered with Google", () => {
     expect(result.state.message).toBe(messages.linkNotActivated);
     expect(result.state.message).toContain("20261231130000");
     expect(tables.technicians).toHaveLength(0);
+  });
+
+  it("maps every link refusal on create to its own email message, never generic", async () => {
+    const cases: Array<{ name: string; options: FakeOptions; message: string }> = [
+      {
+        name: "self",
+        options: { actorId: ACCOUNT_ID, accounts: [{ id: ACCOUNT_ID, email: "tech@example.com" }] },
+        message: messages.emailSelf,
+      },
+      {
+        name: "owner",
+        options: { accounts: [{ id: ACCOUNT_ID, email: "tech@example.com", role: "owner" }] },
+        message: messages.emailShopAccount,
+      },
+      {
+        name: "admin",
+        options: { accounts: [{ id: ACCOUNT_ID, email: "tech@example.com", role: "admin" }] },
+        message: messages.emailShopAccount,
+      },
+      {
+        name: "inactive",
+        options: { accounts: [{ id: ACCOUNT_ID, email: "tech@example.com", isActive: false }] },
+        message: messages.emailInactive,
+      },
+      {
+        name: "account linked to another record",
+        options: {
+          technicians: [existing({ profile_id: ACCOUNT_ID })],
+          accounts: [{ id: ACCOUNT_ID, email: "tech@example.com", role: "technician" }],
+        },
+        message: messages.emailAccountLinked,
+      },
+      {
+        name: "pending on another record",
+        options: { technicians: [existing({ pending_email: "tech@example.com" })] },
+        message: messages.emailPendingTaken,
+      },
+    ];
+    for (const { name, options, message } of cases) {
+      const { db } = makeFakeDb(options);
+      const result = await createTechnicianRecord(db, form({ email: "tech@example.com" }));
+      expect(result.ok, name).toBe(false);
+      if (result.ok) continue;
+      expect(result.state.fieldErrors?.email, name).toBe(message);
+      expect(result.state.message, name).not.toBe(messages.generic);
+    }
+    // Missing permission (admin_required) is its own banner, not generic.
+    const { db } = makeFakeDb({
+      failLinkRpc: { code: "42501", message: "admin_required" },
+    });
+    const result = await createTechnicianRecord(db, form({ email: "tech@example.com" }));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.state.message).toBe(messages.forbidden);
   });
 
   it("explains a pending link as no confirmed account yet, with the exact-email check", async () => {

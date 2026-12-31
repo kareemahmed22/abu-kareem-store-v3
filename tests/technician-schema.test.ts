@@ -18,6 +18,8 @@ const accountsFile = readdirSync(dir).find((name) => name.endsWith("_technician_
 const accountsSql = accountsFile ? readFileSync(join(dir, accountsFile), "utf8") : "";
 const pendingFile = readdirSync(dir).find((name) => name.endsWith("_technician_pending_account_link.sql"));
 const pendingSql = pendingFile ? readFileSync(join(dir, pendingFile), "utf8") : "";
+const reasonsFile = readdirSync(dir).find((name) => name.endsWith("_account_grant_refusal_reasons.sql"));
+const reasonsSql = reasonsFile ? readFileSync(join(dir, reasonsFile), "utf8") : "";
 
 type Row = Database["public"]["Tables"]["technicians"]["Row"];
 type Insert = Database["public"]["Tables"]["technicians"]["Insert"];
@@ -147,6 +149,21 @@ describe("technicians migration and TypeScript types", () => {
     expect(pendingSql).toMatch(/revoke all on function public\.create_technician_with_account_link\([\s\S]*?from public, anon/);
     expect(pendingSql).toMatch(/revoke all on function public\.set_technician_account_email\(uuid, text\) from public, anon/);
     expect(pendingSql).toMatch(/revoke all on function public\.list_technician_account_links\(\) from public, anon/);
+  });
+
+  it("gives every owner grant refusal its own reason in the reasons migration", () => {
+    expect(reasonsFile).toBeTruthy();
+    // Both grant RPCs distinguish unregistered from unconfirmed, and refuse
+    // a deactivated account instead of silently reactivating it.
+    for (const refusal of ["account_not_found", "email_not_confirmed", "account_inactive"]) {
+      expect(reasonsSql.match(new RegExp(`raise exception '${refusal}'`, "g"))).toHaveLength(2);
+    }
+    // Granting the technician role also refuses a shop manager, like the
+    // technicians-page link step, instead of silently demoting them.
+    expect(reasonsSql).toContain("raise exception 'account_is_admin'");
+    expect(reasonsSql).toContain("create or replace function public.grant_technician_by_email(");
+    expect(reasonsSql).toContain("create or replace function public.grant_admin_by_email(");
+    expect(reasonsSql.match(/private\.is_active_owner\(\)/g)).toHaveLength(2);
   });
 
   it("selects for the public directory only columns that are safe to show", () => {
