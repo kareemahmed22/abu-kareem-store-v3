@@ -53,6 +53,7 @@ export const mock = {
     call<{
       products: Array<Record<string, unknown>>;
       technicians: Array<Record<string, unknown>>;
+      changeRequests: Array<Record<string, unknown>>;
       images: Array<Record<string, unknown>>;
       objects: string[];
       tickets: Array<{ path: string; used: boolean }>;

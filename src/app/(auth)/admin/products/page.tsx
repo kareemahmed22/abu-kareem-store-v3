@@ -15,6 +15,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { deleteProduct } from "@/features/admin-products/actions";
+import { DeleteProductButton } from "@/features/admin-products/components/delete-product-button";
 import { ADMIN_PAGE_SIZE, adminProductsHref, parseAdminFilters } from "@/features/admin-products/filters";
 import {
   type AdminCategory,
@@ -82,6 +84,11 @@ function ProductRow({ product }: { product: AdminProductRow }) {
             <Link href={`/products/${product.slug}`}>عرض في المتجر</Link>
           </Button>
         )}
+        <DeleteProductButton
+          action={deleteProduct.bind(null, product.id)}
+          productName={product.name}
+          isPublished={product.isPublished}
+        />
       </div>
     </Card>
   );

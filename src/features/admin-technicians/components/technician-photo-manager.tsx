@@ -23,6 +23,10 @@ import type { TechnicianPhotoState } from "../types";
 type Props = {
   technicianName: string;
   photoUrl: string | null;
+  /** Overrides the "current photo" note (the technician's proposal flow). */
+  note?: string;
+  /** Overrides the delete button label (the technician asks, the owner decides). */
+  deleteLabel?: string;
   request: (input: { mime: string; size: number }) => Promise<TechnicianPhotoTicket>;
   finalize: (input: { path: string }) => Promise<TechnicianPhotoState>;
   abandon: (input: { path: string }) => Promise<TechnicianPhotoState>;
@@ -34,7 +38,7 @@ type Props = {
  * straight from the browser to Storage with a one-file permission, exactly like
  * product images; checks here are for convenience, the server re-checks the file.
  */
-export function TechnicianPhotoManager({ technicianName, photoUrl, request, finalize, abandon, remove }: Props) {
+export function TechnicianPhotoManager({ technicianName, photoUrl, note, deleteLabel, request, finalize, abandon, remove }: Props) {
   const router = useRouter();
   const [preview, setPreview] = useState<{ url: string; name: string; sizeKb: number } | null>(null);
   const [clientError, setClientError] = useState<string | null>(null);
@@ -126,9 +130,10 @@ export function TechnicianPhotoManager({ technicianName, photoUrl, request, fina
       <div className="flex items-center gap-4">
         <TechnicianAvatar name={technicianName} photoUrl={photoUrl} className="size-20" />
         <p className="text-sm text-muted-foreground">
-          {photoUrl
-            ? "دي الصورة الحالية، وبتظهر في كارت الفني وصفحته لو منشور ومفعّل."
-            : "لسه مفيش صورة، وبيظهر أول حرف من الاسم بدلها."}
+          {note ??
+            (photoUrl
+              ? "دي الصورة الحالية، وبتظهر في كارت الفني وصفحته لو منشور ومفعّل."
+              : "لسه مفيش صورة، وبيظهر أول حرف من الاسم بدلها.")}
         </p>
       </div>
 
@@ -183,7 +188,7 @@ export function TechnicianPhotoManager({ technicianName, photoUrl, request, fina
           )}
           {photoUrl && !busy && (
             <Button type="button" variant="outline" onClick={handleDelete}>
-              حذف الصورة
+              {deleteLabel ?? "حذف الصورة"}
             </Button>
           )}
         </div>

@@ -33,7 +33,6 @@ export const adminMessages = {
   slugTaken: "هذا الرابط مستخدم لمنتج آخر. اختر رابطًا مختلفًا.",
   saved: "تم حفظ التغييرات.",
   confirmDelete: "أكّد الحذف النهائي أولًا.",
-  deletePublished: "لا يمكن حذف منتج منشور. ألغِ نشره أولًا (يصبح مسودة)، ثم احذفه.",
   deleteFilesFailed: "تعذر حذف ملفات صور المنتج، فلم يُحذف المنتج. حاول مرة أخرى.",
   imageUploaded: "تم رفع الصورة.",
   imageUploadFailed: "تعذر رفع الصورة. لم يُحفظ شيء، حاول مرة أخرى.",
@@ -163,19 +162,20 @@ export async function updateProductRecord(db: Db, id: string, source: FormData):
   return { status: "success", message: adminMessages.saved, values };
 }
 
-/** Permanent. Drafts only: a published product is hidden first, which is the safe "archive". */
+/**
+ * Permanent, published or draft alike: the confirmation dialog is the guard,
+ * and it names the product and warns that its pictures go too. Who may call
+ * this is checked before it (the `catalog:manage` permission in the action)
+ * and again by RLS and the Storage policies, which only an active owner or
+ * admin passes.
+ */
 export async function deleteProductRecord(db: Db, id: string, confirmed: boolean): Promise<FormState> {
   if (!confirmed) return failure(undefined, {}, adminMessages.confirmDelete);
   if (!uuid.safeParse(id).success) return failure(undefined, {}, adminMessages.notFound);
 
-  const { data: product, error } = await db
-    .from("products")
-    .select("id, is_published")
-    .eq("id", id)
-    .maybeSingle();
+  const { data: product, error } = await db.from("products").select("id").eq("id", id).maybeSingle();
   if (error) return dbFailure("delete: lookup", error);
   if (!product) return failure(undefined, {}, adminMessages.notFound);
-  if (product.is_published) return failure(undefined, {}, adminMessages.deletePublished);
 
   // Files first: if this fails nothing is lost, and nothing is left behind if it works.
   const { data: images, error: imagesError } = await db
@@ -223,7 +223,7 @@ export async function deleteProductRecord(db: Db, id: string, confirmed: boolean
   if (deleteError || !deleted) {
     logDbError("delete: product", deleteError);
     // The files are gone, so rows that point at them would be wrong: drop those rows too.
-    // The product (a draft) stays and deleting it again is safe.
+    // The product itself stays and deleting it again is safe.
     if (paths.length > 0) {
       const cleanup = await db.from("product_images").delete().eq("product_id", id);
       if (cleanup.error) logDbError("delete: dangling image rows", cleanup.error);

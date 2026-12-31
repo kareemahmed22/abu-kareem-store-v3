@@ -17,7 +17,7 @@ import {
   requestImageUpload,
   updateProductImages,
 } from "@/features/admin-products/actions";
-import { DeleteProductForm } from "@/features/admin-products/components/delete-product-form";
+import { DeleteProductButton } from "@/features/admin-products/components/delete-product-button";
 import { ImageManager } from "@/features/admin-products/components/image-manager";
 import { ProductForm } from "@/features/admin-products/components/product-form";
 import { getAdminProduct, listCategories } from "@/features/admin-products/queries";
@@ -116,15 +116,19 @@ export default async function EditProductPage({
           <h2 id="danger-title" className="text-section mb-4">
             حذف المنتج
           </h2>
-          <Card className="p-5 sm:p-6">
-            {product.isPublished ? (
-              <p className="text-muted-foreground">
-                المنتج منشور. لإخفائه عن الزوار اجعل حالة النشر «مسودة» وسيبقى محفوظًا هنا. ولا يُحذف
-                نهائيًا إلا منتج غير منشور.
-              </p>
-            ) : (
-              <DeleteProductForm action={deleteProduct.bind(null, product.id)} productName={product.name} />
-            )}
+          <Card className="flex flex-col items-start gap-3 p-5 sm:p-6">
+            <p className="text-muted-foreground">
+              الحذف نهائي ويمسح المنتج بصوره، ولا يمكن التراجع عنه.
+              {product.isPublished
+                ? " المنتج منشور، فسيختفي من المتجر فور حذفه. ولإخفائه مؤقتًا فقط اجعل حالة النشر «مسودة»."
+                : " ولإخفائه مؤقتًا فقط أبقه «مسودة» كما هو."}
+            </p>
+            <DeleteProductButton
+              action={deleteProduct.bind(null, product.id)}
+              productName={product.name}
+              isPublished={product.isPublished}
+              triggerLabel="حذف المنتج"
+            />
           </Card>
         </section>
       </Container>

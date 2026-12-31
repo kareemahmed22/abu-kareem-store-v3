@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("البريد الإلكتروني").fill(email);
-  await page.getByLabel("كلمة المرور").fill(PASSWORD);
+  await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
   await solveCaptcha(page);
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
   await page.waitForURL(/\/(admin|account)(\?|$)/);
@@ -125,7 +125,7 @@ test.describe("admin access", () => {
   test("a deactivated admin is refused as well", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("البريد الإلكتروني").fill(users.inactive);
-    await page.getByLabel("كلمة المرور").fill(PASSWORD);
+    await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
     await solveCaptcha(page);
     await page.getByRole("button", { name: "تسجيل الدخول" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "موقوف" })).toBeVisible();
@@ -261,26 +261,37 @@ test.describe("administration", () => {
     expect((await mock.catalog()).technicians).toHaveLength(1);
   });
 
-  test("deleting needs a confirmation and is refused for a published technician", async ({ page }) => {
+  test("the list hides and deletes published and draft technicians, after confirming", async ({ page }) => {
     const draft = await mock.addTechnician({ name: "للحذف", slug: "to-delete" });
     const live = await published("منشور", "live");
     await signIn(page, users.admin);
 
-    await page.goto(`/admin/technicians/${live.id}`);
-    await expect(page.getByRole("button", { name: "حذف الفني نهائيًا" })).toHaveCount(0);
-    await expect(page.getByText("لا يُحذف نهائيًا إلا فني غير منشور")).toBeVisible();
+    // Hide the published technician from the list; cancelling changes nothing.
+    await page.goto("/admin/technicians");
+    await page.getByRole("button", { name: "إخفاء فني «منشور» من العرض" }).click();
+    await expect(page.getByRole("dialog")).toContainText("منشور");
+    await page.getByRole("button", { name: "إلغاء" }).click();
+    expect((await mock.catalog()).technicians.find((row) => row.id === live.id)).toMatchObject({
+      is_published: true,
+    });
 
-    await page.goto(`/admin/technicians/${draft.id}`);
-    await page.waitForLoadState("networkidle");
-    await page.getByRole("button", { name: "حذف الفني نهائيًا" }).click();
-    await expect(page.getByText("أكّد الحذف النهائي أولًا.")).toBeVisible();
-    expect((await mock.catalog()).technicians).toHaveLength(2);
+    await page.getByRole("button", { name: "إخفاء فني «منشور» من العرض" }).click();
+    await page.getByRole("button", { name: "إخفاء من العرض", exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/technicians\?hidden=1$/);
+    await expect(page.getByText("تم إخفاء الفني من العرض")).toBeVisible();
+    expect((await mock.catalog()).technicians.find((row) => row.id === live.id)).toMatchObject({
+      is_published: false,
+      is_active: true,
+    });
 
-    await page.getByLabel(/أفهم أن حذف/).check();
-    await page.getByRole("button", { name: "حذف الفني نهائيًا" }).click();
+    // Delete the draft from the list through the confirmation dialog.
+    await page.getByRole("button", { name: "حذف فني «للحذف»" }).click();
+    await expect(page.getByRole("dialog")).toContainText("للحذف");
+    await page.getByRole("button", { name: "احذف نهائيًا" }).click();
     await expect(page).toHaveURL(/\/admin\/technicians\?deleted=1$/);
     await expect(page.getByText("تم حذف الفني نهائيًا.")).toBeVisible();
     expect((await mock.catalog()).technicians.map((row) => row.slug)).toEqual(["live"]);
+    expect(draft.id).not.toBe(live.id);
   });
 
   test("a failed save says so and is not reported as saved", async ({ page }) => {

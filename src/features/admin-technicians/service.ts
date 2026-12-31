@@ -21,7 +21,8 @@ export const technicianAdminMessages = {
   slugTaken: "هذا الرابط مستخدم لفني آخر. اختر رابطًا مختلفًا.",
   saved: "تم حفظ التغييرات.",
   confirmDelete: "أكّد الحذف النهائي أولًا.",
-  deletePublished: "لا يمكن حذف فني منشور. ألغِ نشره أولًا (يصبح مسودة)، ثم احذفه.",
+  hidden: "تم إخفاء الفني من العرض.",
+  shown: "تم إظهار الفني في العرض.",
 } as const;
 
 /** Only the error class and message reach the log: never request data (phone numbers included). */
@@ -118,27 +119,64 @@ export async function updateTechnicianRecord(db: Db, id: string, source: FormDat
   return { status: "success", message: messages.saved, values };
 }
 
-/** Permanent. Unpublished only: a published technician is hidden first, which is the safe "archive". */
+/**
+ * Hide or show a technician in the directory without touching anything else:
+ * hiding unpublishes the row (it stays here, ready to show again), showing
+ * publishes it. A deactivated technician stays hidden either way.
+ */
+export async function setTechnicianPublishedRecord(
+  db: Db,
+  id: string,
+  published: boolean,
+): Promise<TechnicianFormState> {
+  if (!uuid.safeParse(id).success) return failure(undefined, {}, messages.notFound);
+  const { data: rows, error } = await db
+    .from("technicians")
+    .update({ is_published: published })
+    .eq("id", id)
+    .select("id");
+  if (error) return dbFailure("set published", error);
+  if (!rows || rows.length === 0) return failure(undefined, {}, messages.notFound);
+  return { status: "success", message: published ? messages.shown : messages.hidden };
+}
+
+/**
+ * Permanent, published or draft alike: the confirmation dialog is the guard,
+ * and it names the technician. The photo files go first -- the published one
+ * and any proposed one waiting for approval -- so nothing is orphaned; the
+ * change requests themselves cascade away with the record.
+ */
 export async function deleteTechnicianRecord(db: Db, id: string, confirmed: boolean): Promise<TechnicianFormState> {
   if (!confirmed) return failure(undefined, {}, messages.confirmDelete);
   if (!uuid.safeParse(id).success) return failure(undefined, {}, messages.notFound);
 
   const { data: technician, error } = await db
     .from("technicians")
-    .select("id, is_published, photo_path")
+    .select("id, photo_path")
     .eq("id", id)
     .maybeSingle();
   if (error) return dbFailure("delete: lookup", error);
   if (!technician) return failure(undefined, {}, messages.notFound);
-  if (technician.is_published) return failure(undefined, {}, messages.deletePublished);
 
-  // The photo file goes first: if that fails nothing is lost, and no orphan is left.
-  if (technician.photo_path) {
-    if (!isTechnicianPhotoPath(id, technician.photo_path)) {
+  const { data: pending, error: pendingError } = await db
+    .from("technician_change_requests")
+    .select("new_photo_path")
+    .eq("technician_id", id)
+    .eq("status", "pending")
+    .maybeSingle();
+  if (pendingError) return dbFailure("delete: pending change", pendingError);
+
+  const photoPaths = [technician.photo_path, pending?.new_photo_path].filter(
+    (path): path is string => Boolean(path),
+  );
+  for (const path of photoPaths) {
+    if (!isTechnicianPhotoPath(id, path)) {
       console.error("[admin-technicians] delete: refusing unsafe photo path", { technicianId: id });
       return failure(undefined, {}, messages.generic);
     }
-    const removed = await db.storage.from(TECHNICIAN_PHOTOS_BUCKET).remove([technician.photo_path]);
+  }
+  if (photoPaths.length > 0) {
+    const removed = await db.storage.from(TECHNICIAN_PHOTOS_BUCKET).remove([...new Set(photoPaths)]);
     if (removed.error) {
       logDbError("delete: photo remove", { message: removed.error.message });
       return failure(undefined, {}, messages.generic);

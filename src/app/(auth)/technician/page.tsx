@@ -1,4 +1,4 @@
-import { TriangleAlert, UserRoundCog } from "lucide-react";
+import { Clock3, TriangleAlert, UserRoundCog } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
@@ -11,7 +11,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TechnicianPhotoManager } from "@/features/admin-technicians/components/technician-photo-manager";
-import { tagsToInput } from "@/features/admin-technicians/schema";
 import { requirePermission } from "@/features/auth/session";
 import {
   abandonOwnTechnicianPhotoUpload,
@@ -21,7 +20,8 @@ import {
 } from "@/features/technician-self/actions";
 import { TechnicianSelfForm } from "@/features/technician-self/components/technician-self-form";
 import { getOwnTechnician, technicianSelfMessages } from "@/features/technician-self/service";
-import type { OwnTechnician } from "@/features/technician-self/types";
+import { formatMobile } from "@/features/technicians/contact";
+import { TechnicianAvatar } from "@/features/technicians/components/technician-avatar";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "صفحة الفني" };
@@ -29,7 +29,7 @@ export const metadata: Metadata = { title: "صفحة الفني" };
 export default async function TechnicianPage() {
   const user = await requirePermission("technician:self", "/technician");
 
-  let technician: OwnTechnician | null = null;
+  let technician: Awaited<ReturnType<typeof getOwnTechnician>> = null;
   let loadFailed = false;
   try {
     technician = await getOwnTechnician(await createClient(), user.id);
@@ -42,7 +42,7 @@ export default async function TechnicianPage() {
   if (loadFailed) {
     return (
       <PageMain>
-        <PageHeader title="صفحة الفني" description="بياناتك وصورتك في دليل فنيين المحل." />
+        <PageHeader title="صفحة الفني" description="صورتك ونبذتك ورقم تليفونك في دليل فنيين المحل." />
         <Container className="py-10">
           <EmptyState
             icon={TriangleAlert}
@@ -61,7 +61,7 @@ export default async function TechnicianPage() {
   if (!technician) {
     return (
       <PageMain>
-        <PageHeader title="صفحة الفني" description="بياناتك وصورتك في دليل فنيين المحل." />
+        <PageHeader title="صفحة الفني" description="صورتك ونبذتك ورقم تليفونك في دليل فنيين المحل." />
         <Container className="py-10">
           <EmptyState
             icon={UserRoundCog}
@@ -78,6 +78,7 @@ export default async function TechnicianPage() {
   }
 
   const visible = technician.isPublished && technician.isActive;
+  const pending = technician.pendingChange;
 
   return (
     <PageMain>
@@ -101,18 +102,37 @@ export default async function TechnicianPage() {
           )}
         </div>
 
+        {pending && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-md border border-gold/60 p-3 font-bold text-gold"
+          >
+            <Clock3 aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+            <span>
+              عندك طلب تعديل في انتظار موافقة مالك المحل
+              {pending.photoChange === "replace" && " (صورة جديدة)"}
+              {pending.photoChange === "remove" && " (حذف الصورة)"}
+              {pending.descriptionChanged && " (نبذة جديدة)"}
+              {pending.phoneChanged && " (رقم تليفون جديد)"}
+              . بياناتك الحالية لسه ظاهرة زي ما هي لحد ما يوافق، وتقدر تعدّل الطلب أو تلغيه من تحت.
+            </span>
+          </p>
+        )}
+
         <section aria-labelledby="technician-self-details-title">
           <h2 id="technician-self-details-title" className="text-section mb-4">
-            بياناتي
+            النبذة ورقم التليفون
           </h2>
           <Card className="p-5 sm:p-6">
             <TechnicianSelfForm
               key={technician.id}
+              hasPendingChange={pending !== null}
               defaults={{
-                name: technician.name,
-                description: technician.description ?? "",
-                specialties: tagsToInput(technician.specialties),
-                serviceAreas: tagsToInput(technician.serviceAreas),
+                description:
+                  pending?.descriptionChanged
+                    ? (pending.newDescription ?? "")
+                    : (technician.description ?? ""),
+                phone: pending?.phoneChanged && pending.newPhone ? pending.newPhone : technician.phone,
               }}
             />
           </Card>
@@ -122,10 +142,29 @@ export default async function TechnicianPage() {
           <h2 id="technician-self-photo-title" className="text-section mb-4">
             صورتي
           </h2>
-          <Card className="p-5 sm:p-6">
+          <Card className="flex flex-col gap-4 p-5 sm:p-6">
+            {pending?.photoChange === "replace" && (
+              <div className="flex items-center gap-4 rounded-md border border-gold/60 p-3">
+                <TechnicianAvatar name={technician.name} photoUrl={pending.newPhotoUrl} className="size-16" />
+                <p className="text-sm font-bold text-gold">
+                  دي الصورة الجديدة اللي في انتظار موافقة مالك المحل. الصورة الحالية لسه ظاهرة في الموقع.
+                </p>
+              </div>
+            )}
+            {pending?.photoChange === "remove" && (
+              <p className="rounded-md border border-gold/60 p-3 text-sm font-bold text-gold">
+                طلب حذف صورتك في انتظار موافقة مالك المحل، والصورة لسه ظاهرة لحد ما يوافق.
+              </p>
+            )}
             <TechnicianPhotoManager
               technicianName={technician.name}
               photoUrl={technician.photoUrl}
+              note={
+                technician.photoUrl
+                  ? "دي صورتك الحالية الظاهرة في الموقع. أي صورة جديدة هترفعها هتروح لمالك المحل يوافق عليها الأول."
+                  : "لسه مفيش صورة ظاهرة، وبيظهر أول حرف من اسمك بدلها. الصورة اللي هترفعها هتروح لمالك المحل يوافق عليها الأول."
+              }
+              deleteLabel="طلب حذف الصورة"
               request={requestOwnTechnicianPhotoUpload}
               finalize={finalizeOwnTechnicianPhotoUpload}
               abandon={abandonOwnTechnicianPhotoUpload}
@@ -140,20 +179,26 @@ export default async function TechnicianPage() {
           </h2>
           <Card className="flex flex-col gap-3 p-5 sm:p-6">
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-              <dt className="text-muted-foreground">رقم الهاتف</dt>
+              <dt className="text-muted-foreground">الاسم</dt>
+              <dd>{technician.name}</dd>
+              <dt className="text-muted-foreground">التخصصات</dt>
+              <dd>{technician.specialties.join("، ")}</dd>
+              <dt className="text-muted-foreground">مناطق الخدمة</dt>
+              <dd>{technician.serviceAreas.join("، ")}</dd>
+              <dt className="text-muted-foreground">رقم التليفون الحالي</dt>
               <dd>
-                <bdi dir="ltr">{technician.phone}</bdi>
+                <bdi dir="ltr">{formatMobile(technician.phone)}</bdi>
               </dd>
               <dt className="text-muted-foreground">واتساب</dt>
-              <dd>{technician.whatsapp ? <bdi dir="ltr">{technician.whatsapp}</bdi> : "—"}</dd>
+              <dd>{technician.whatsapp ? <bdi dir="ltr">{formatMobile(technician.whatsapp)}</bdi> : "—"}</dd>
               <dt className="text-muted-foreground">رابط الصفحة</dt>
               <dd>
                 <bdi dir="ltr">/technicians/{technician.slug}</bdi>
               </dd>
             </dl>
             <p className="text-sm text-muted-foreground">
-              رقم الهاتف والواتساب ورابط الصفحة والنشر والتفعيل يديرها المحل. لو عاوز تغيير
-              في أي واحدة منها، كلم مالك المحل أو مديره.
+              الاسم والتخصصات ومناطق الخدمة والواتساب ورابط الصفحة والنشر والتفعيل يديرها المحل.
+              اللي تقدر تعدّله بنفسك هو صورتك ونبذتك ورقم تليفونك، وكل تعديل بيظهر بعد موافقة مالك المحل.
             </p>
           </Card>
         </section>

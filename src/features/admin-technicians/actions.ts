@@ -6,7 +6,12 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-import { createTechnicianRecord, deleteTechnicianRecord, updateTechnicianRecord } from "./service";
+import {
+  createTechnicianRecord,
+  deleteTechnicianRecord,
+  setTechnicianPublishedRecord,
+  updateTechnicianRecord,
+} from "./service";
 import type { TechnicianFormState } from "./types";
 
 // Every export below is reachable by anyone who can send a POST, so each one starts with
@@ -44,6 +49,18 @@ export async function updateTechnician(
   const state = await updateTechnicianRecord(db, id, formData);
   if (state.status === "success") refresh(id);
   return state;
+}
+
+/** Hide from (or show in) the directory straight from the list. */
+export async function setTechnicianVisibility(
+  id: string,
+  published: boolean,
+): Promise<TechnicianFormState> {
+  const db = await adminClient();
+  const state = await setTechnicianPublishedRecord(db, id, published);
+  if (state.status !== "success") return state;
+  refresh(id);
+  redirect(`/admin/technicians?${published ? "shown" : "hidden"}=1`);
 }
 
 export async function deleteTechnician(

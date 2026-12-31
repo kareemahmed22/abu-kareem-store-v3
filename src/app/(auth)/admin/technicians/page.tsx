@@ -10,6 +10,11 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { deleteTechnician, setTechnicianVisibility } from "@/features/admin-technicians/actions";
+import {
+  DeleteTechnicianButton,
+  TechnicianVisibilityButton,
+} from "@/features/admin-technicians/components/technician-row-actions";
 import { listAdminTechnicians } from "@/features/admin-technicians/queries";
 import type { AdminTechnician } from "@/features/admin-technicians/types";
 import { requirePermission } from "@/features/auth/session";
@@ -62,6 +67,17 @@ function TechnicianRow({ technician }: { technician: AdminTechnician }) {
             <Link href={`/technicians/${technician.slug}`}>عرض في الموقع</Link>
           </Button>
         )}
+        <TechnicianVisibilityButton
+          action={setTechnicianVisibility.bind(null, technician.id, !technician.isPublished)}
+          technicianName={technician.name}
+          isPublished={technician.isPublished}
+          isActive={technician.isActive}
+        />
+        <DeleteTechnicianButton
+          action={deleteTechnician.bind(null, technician.id)}
+          technicianName={technician.name}
+          isPublished={technician.isPublished}
+        />
       </div>
     </Card>
   );
@@ -69,7 +85,10 @@ function TechnicianRow({ technician }: { technician: AdminTechnician }) {
 
 export default async function AdminTechniciansPage({ searchParams }: PageProps<"/admin/technicians">) {
   await requirePermission("technicians:manage", "/admin");
-  const deleted = (await searchParams).deleted === "1";
+  const params = await searchParams;
+  const deleted = params.deleted === "1";
+  const hidden = params.hidden === "1";
+  const shown = params.shown === "1";
 
   let technicians: AdminTechnician[] | null = null;
   try {
@@ -86,6 +105,16 @@ export default async function AdminTechniciansPage({ searchParams }: PageProps<"
         {deleted && (
           <p role="status" className="rounded-md border border-primary p-3 font-bold text-primary">
             تم حذف الفني نهائيًا.
+          </p>
+        )}
+        {hidden && (
+          <p role="status" className="rounded-md border border-primary p-3 font-bold text-primary">
+            تم إخفاء الفني من العرض، وبياناته محفوظة هنا.
+          </p>
+        )}
+        {shown && (
+          <p role="status" className="rounded-md border border-primary p-3 font-bold text-primary">
+            تم إظهار الفني في العرض.
           </p>
         )}
 

@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("البريد الإلكتروني").fill(email);
-  await page.getByLabel("كلمة المرور").fill(PASSWORD);
+  await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
   await solveCaptcha(page);
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
   await expect(page).toHaveURL(/\/admin$/);
@@ -82,7 +82,7 @@ test("granting an unknown email explains the dashboard step", async ({ page }) =
   await expect(page.getByText(/لا يوجد حساب مؤكد بهذا البريد/)).toBeVisible();
 });
 
-test("the owner links a technician account, who lands on /technician and edits only their record", async ({
+test("the owner links a technician, who proposes bio and phone and the owner approves from the bell", async ({
   page,
 }) => {
   const record = await mock.addTechnician({ name: "أحمد الفني", slug: "ahmed-tech" });
@@ -92,8 +92,8 @@ test("the owner links a technician account, who lands on /technician and edits o
   await page.getByLabel("البريد الإلكتروني لحساب الفني").fill(users.customer);
   await page.getByLabel("سجل الفني").selectOption({ label: "أحمد الفني" });
   await page.getByRole("button", { name: "منح دور فني وربط السجل" }).click();
-  await expect(page.getByText("تم منح الحساب دور فني وربط السجل.")).toBeVisible();
-  await expect(page.getByText("فني مربوط بسجل")).toBeVisible();
+  await expect(page.getByText("تم منح الحساب دور فني وربطه بسجل الفني.")).toBeVisible();
+  await expect(page.getByText("فني مربوط بسجل", { exact: true })).toBeVisible();
 
   const accounts = await mock.accounts();
   const customer = accounts.find((account) => account.email === users.customer);
@@ -109,24 +109,56 @@ test("the owner links a technician account, who lands on /technician and edits o
 
   await page.goto("/login");
   await page.getByLabel("البريد الإلكتروني").fill(users.customer);
-  await page.getByLabel("كلمة المرور").fill(PASSWORD);
+  await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
   await solveCaptcha(page);
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
   await expect(page).toHaveURL(/\/technician$/);
   await expect(page.getByRole("heading", { name: "صفحة الفني" })).toBeVisible();
-  await expect(page.getByLabel("اسمك")).toHaveValue("أحمد الفني");
+  // Name, specialties and areas are shop-managed: no inputs for them here.
+  await expect(page.getByLabel("اسمك")).toHaveCount(0);
+  await expect(page.getByLabel("رقم تليفونك")).toHaveValue("01012345678");
 
-  await page.getByLabel("اسمك").fill("أحمد الفني الجديد");
-  await page.getByRole("button", { name: "حفظ بياناتي" }).click();
-  await expect(page.getByText("تم حفظ بياناتك.")).toBeVisible();
+  await page.getByLabel("نبذة عنك").fill("نبذة جديدة من الفني");
+  await page.getByLabel("رقم تليفونك").fill("01112345678");
+  await page.getByRole("button", { name: "إرسال التعديل للموافقة" }).click();
+  await expect(page.getByText(/اتبعت طلب التعديل لمالك المحل/)).toBeVisible();
 
-  const after = await mock.catalog();
-  expect(after.technicians.find((t) => t.id === record.id)).toMatchObject({
-    name: "أحمد الفني الجديد",
+  // Nothing is published yet: the record is untouched, the request waits.
+  const proposed = await mock.catalog();
+  expect(proposed.technicians.find((t) => t.id === record.id)).toMatchObject({
+    name: "أحمد الفني",
+    description: null,
     phone: "01012345678",
     is_published: false,
+  });
+  expect(proposed.changeRequests).toHaveLength(1);
+  expect(proposed.changeRequests[0]).toMatchObject({
+    status: "pending",
+    new_description: "نبذة جديدة من الفني",
+    new_phone: "01112345678",
   });
 
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/account\?error=forbidden/);
+
+  // The owner approves from the notification bell on the homepage.
+  await page.goto("/account");
+  await page.getByRole("button", { name: "تسجيل الخروج" }).click();
+  await expect(page.getByText("تم تسجيل الخروج.")).toBeVisible();
+  await signIn(page, users.owner);
+  await page.goto("/");
+  await expect(page.getByText("إشعارات المالك")).toBeVisible();
+  await page.getByRole("button", { name: /طلبات تعديل الفنيين/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("أحمد الفني");
+  await expect(page.getByRole("dialog")).toContainText("نبذة جديدة من الفني");
+  await page.getByRole("button", { name: "موافقة ونشر" }).click();
+  await expect(page.getByText(/تمت الموافقة/)).toBeVisible();
+
+  const after = await mock.catalog();
+  expect(after.technicians.find((t) => t.id === record.id)).toMatchObject({
+    name: "أحمد الفني",
+    description: "نبذة جديدة من الفني",
+    phone: "01112345678",
+  });
+  expect(after.changeRequests[0]).toMatchObject({ status: "approved" });
 });

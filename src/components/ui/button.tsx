@@ -15,6 +15,7 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-accent",
         outline: "border border-input bg-card/60 hover:border-primary hover:text-primary",
         ghost: "hover:bg-accent hover:text-accent-foreground",
+        destructive: "bg-destructive text-destructive-foreground shadow-card hover:brightness-110",
         link: "rounded-none text-primary underline-offset-4 hover:underline",
       },
       // 44px default keeps touch targets comfortable.

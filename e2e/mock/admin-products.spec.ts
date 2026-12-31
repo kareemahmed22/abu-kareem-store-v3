@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }) => {
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("البريد الإلكتروني").fill(email);
-  await page.getByLabel("كلمة المرور").fill(PASSWORD);
+  await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
   await solveCaptcha(page);
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
   // Wait for the session cookie: navigating away mid-login would lose it.
@@ -181,25 +181,34 @@ test.describe("managing products", () => {
     await expect(page.getByText("Beta Remote")).toHaveCount(0);
   });
 
-  test("a draft is deleted only after confirmation, and a published product cannot be deleted", async ({ page }) => {
+  test("published and draft products are deleted from the list, only after confirming in the dialog", async ({ page }) => {
     await mock.addProduct({ slug: "live", name: "Live", category_id: "00000000-0000-4000-8000-00000000c001", is_published: true });
     const draft = await mock.addProduct({ slug: "draft", name: "Draft", category_id: "00000000-0000-4000-8000-00000000c001" });
     await signIn(page, users.admin);
 
-    // Published products show no delete control at all.
+    // Every row carries a delete button; the dialog names the product and
+    // cancelling it deletes nothing.
     await page.goto("/admin/products");
-    await page.getByRole("link", { name: "تعديل" }).first().click();
-    await expect(page.getByRole("button", { name: "حذف المنتج نهائيًا" })).toHaveCount(0);
-
-    await page.goto(`/admin/products/${draft.id}`);
-    await page.getByRole("button", { name: "حذف المنتج نهائيًا" }).click();
-    await expect(page.getByText("أكّد الحذف النهائي أولًا.")).toBeVisible();
+    await page.getByRole("button", { name: "حذف منتج «Live»" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Live");
+    await expect(page.getByRole("dialog")).toContainText("بصوره نهائيًا");
+    await page.getByRole("button", { name: "إلغاء" }).click();
     expect((await mock.catalog()).products).toHaveLength(2);
 
-    await page.getByLabel(/أفهم أن حذف/).check();
-    await page.getByRole("button", { name: "حذف المنتج نهائيًا" }).click();
+    // Confirming deletes the published product and lands back on the list
+    // with the success message.
+    await page.getByRole("button", { name: "حذف منتج «Live»" }).click();
+    await page.getByRole("button", { name: "احذف نهائيًا" }).click();
     await expect(page).toHaveURL(/\/admin\/products\?deleted=1$/);
-    expect((await mock.catalog()).products.map((product) => product.slug)).toEqual(["live"]);
+    await expect(page.getByText("تم حذف المنتج نهائيًا.")).toBeVisible();
+    expect((await mock.catalog()).products.map((product) => product.slug)).toEqual(["draft"]);
+
+    // The same dialog on the edit page deletes the draft.
+    await page.goto(`/admin/products/${draft.id}`);
+    await page.getByRole("button", { name: "حذف منتج «Draft»" }).click();
+    await page.getByRole("button", { name: "احذف نهائيًا" }).click();
+    await expect(page).toHaveURL(/\/admin\/products\?deleted=1$/);
+    expect((await mock.catalog()).products).toHaveLength(0);
   });
 });
 
@@ -517,8 +526,8 @@ test.describe("product pictures", () => {
     await mock.setProfile(users.admin, { is_active: true });
     await page.unroute(`${MOCK}/storage/v1/object/upload/sign/**`);
     await page.goto(`/admin/products/${id}`);
-    await page.getByLabel(/أفهم أن حذف/).check();
-    await page.getByRole("button", { name: "حذف المنتج نهائيًا" }).click();
+    await page.getByRole("button", { name: /حذف منتج/ }).click();
+    await page.getByRole("button", { name: "احذف نهائيًا" }).click();
     await expect(page).toHaveURL(/deleted=1/);
     ({ images, objects } = await mock.catalog());
     expect(images).toHaveLength(0);
@@ -594,8 +603,8 @@ test.describe("product pictures", () => {
     expect(objects).not.toContain("products/old-1.png");
     expect(objects).toContain("products/old-2.png");
 
-    await page.getByLabel(/أفهم أن حذف/).check();
-    await page.getByRole("button", { name: "حذف المنتج نهائيًا" }).click();
+    await page.getByRole("button", { name: /حذف منتج/ }).click();
+    await page.getByRole("button", { name: "احذف نهائيًا" }).click();
     await expect(page).toHaveURL(/deleted=1/);
     ({ images, objects } = await mock.catalog());
     expect(images).toHaveLength(0);

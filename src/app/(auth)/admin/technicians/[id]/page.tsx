@@ -17,7 +17,7 @@ import {
   requestTechnicianPhotoUpload,
   updateTechnician,
 } from "@/features/admin-technicians/actions";
-import { DeleteTechnicianForm } from "@/features/admin-technicians/components/delete-technician-form";
+import { DeleteTechnicianButton } from "@/features/admin-technicians/components/technician-row-actions";
 import { TechnicianForm } from "@/features/admin-technicians/components/technician-form";
 import { TechnicianPhotoManager } from "@/features/admin-technicians/components/technician-photo-manager";
 import { getAdminTechnician } from "@/features/admin-technicians/queries";
@@ -117,18 +117,19 @@ export default async function EditTechnicianPage({
           <h2 id="danger-title" className="text-section mb-4">
             حذف الفني
           </h2>
-          <Card className="p-5 sm:p-6">
-            {technician.isPublished ? (
-              <p className="text-muted-foreground">
-                الفني منشور. لإخفائه اجعل حالة النشر «مسودة» أو عطّله، وسيبقى محفوظًا هنا. ولا يُحذف نهائيًا
-                إلا فني غير منشور.
-              </p>
-            ) : (
-              <DeleteTechnicianForm
-                action={deleteTechnician.bind(null, technician.id)}
-                technicianName={technician.name}
-              />
-            )}
+          <Card className="flex flex-col items-start gap-3 p-5 sm:p-6">
+            <p className="text-muted-foreground">
+              الحذف نهائي ويمسح الفني بصورته، ولا يمكن التراجع عنه.
+              {technician.isPublished
+                ? " الفني منشور، فسيختفي من دليل الفنيين فور حذفه. ولإخفائه مؤقتًا فقط استخدم «إخفاء من العرض» في قائمة الفنيين."
+                : " ولإخفائه مؤقتًا فقط أبقه «مسودة» كما هو."}
+            </p>
+            <DeleteTechnicianButton
+              action={deleteTechnician.bind(null, technician.id)}
+              technicianName={technician.name}
+              isPublished={technician.isPublished}
+              triggerLabel="حذف الفني"
+            />
           </Card>
         </section>
       </Container>

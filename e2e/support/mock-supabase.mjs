@@ -36,6 +36,7 @@ function freshState() {
       products: [],
       images: [], // product_images rows
       technicians: [],
+      changeRequests: [],
     },
     objects: new Map(), // storage path -> { bytes, type }
     tickets: new Map(), // upload token -> { path, used }
@@ -157,6 +158,10 @@ function isActiveAdmin(req) {
 function isActiveTechnician(req) {
   const caller = callerUser(req);
   return Boolean(caller?.profile?.role === "technician" && caller.profile.is_active);
+}
+function isActiveOwner(req) {
+  const caller = callerUser(req);
+  return Boolean(caller?.profile?.role === "owner" && caller.profile.is_active);
 }
 const publishedProduct = (id) => state.catalog.products.some((row) => row.id === id && row.is_published);
 
@@ -284,6 +289,7 @@ async function handle(req, res) {
     return send(res, 200, {
       products: state.catalog.products,
       technicians: state.catalog.technicians,
+      changeRequests: state.catalog.changeRequests,
       images: state.catalog.images,
       objects: [...state.objects.keys()],
       tickets: [...state.tickets.values()],
@@ -454,6 +460,12 @@ async function handle(req, res) {
       state.writes.denied++;
       return send(res, 403, { code: "42501", message: "permission denied for table technicians" });
     }
+    if (!admin && req.method === "PATCH") {
+      // No direct self-edits: a technician proposes changes for the owner to
+      // approve, so an update through the API matches no rows.
+      await readJson(req);
+      return respondWrite(res, req, [], url);
+    }
     if (failing("technician-write")) return send(res, 500, { code: "XX000", message: "forced failure" });
     if (req.method === "POST") {
       const body = await readJson(req);
@@ -469,19 +481,6 @@ async function handle(req, res) {
       const matching = applyQuery(table, url, req, { paginate: false });
       if (req.method === "PATCH") {
         const changes = await readJson(req);
-        if (!admin) {
-          // A linked technician edits only their own record's self-service
-          // columns; anything else is the trigger's 42501.
-          const selfFields = ["name", "description", "specialties", "service_areas", "photo_path"];
-          const own =
-            isActiveTechnician(req) &&
-            matching.length > 0 &&
-            matching.every((row) => row.profile_id === caller.id);
-          if (!own || Object.keys(changes).some((key) => !selfFields.includes(key))) {
-            state.writes.denied++;
-            return send(res, 403, { code: "42501", message: "technician_columns_protected" });
-          }
-        }
         for (const row of matching) {
           const error = checkTechnician({ ...row, ...changes }, row.id);
           if (error) return send(res, error.status, error.body);
@@ -489,8 +488,60 @@ async function handle(req, res) {
         for (const row of matching) Object.assign(row, changes, { updated_at: new Date().toISOString() });
         state.writes.technicians++;
       } else {
-        for (const row of matching) table.splice(table.indexOf(row), 1);
+        for (const row of matching) {
+          table.splice(table.indexOf(row), 1);
+          state.catalog.changeRequests = state.catalog.changeRequests.filter(
+            (request) => request.technician_id !== row.id,
+          );
+        }
         state.writes.technicians++;
+      }
+      return respondWrite(res, req, matching, url);
+    }
+  }
+
+  // ---- Technician change requests: technician proposes, owner reviews -------
+  if (path === "/rest/v1/technician_change_requests") {
+    const table = state.catalog.changeRequests;
+    const caller = callerUser(req);
+    const ownRecord = caller
+      ? state.catalog.technicians.find((row) => row.profile_id === caller.id)
+      : undefined;
+    const isOwn = (row) =>
+      isActiveTechnician(req) && row.requested_by === caller?.id && row.technician_id === ownRecord?.id;
+    if (req.method === "GET") {
+      const visible = table.filter((row) => isActiveOwner(req) || isOwn(row));
+      return respondRows(res, req, applyQuery(visible, url, req), url);
+    }
+    if (req.method === "POST") {
+      const body = await readJson(req);
+      if (!isActiveTechnician(req) || body.requested_by !== caller?.id || body.technician_id !== ownRecord?.id) {
+        state.writes.denied++;
+        return send(res, 403, { code: "42501", message: "permission denied for table technician_change_requests" });
+      }
+      if (table.some((row) => row.technician_id === body.technician_id && row.status === "pending")) {
+        return send(res, 409, { code: "23505", message: "technician_change_requests_one_pending_idx" });
+      }
+      const stamp = new Date().toISOString();
+      const row = {
+        id: crypto.randomUUID(), status: "pending",
+        description_changed: false, new_description: null,
+        phone_changed: false, new_phone: null,
+        photo_change: "none", new_photo_path: null,
+        created_at: stamp, updated_at: stamp, reviewed_by: null, reviewed_at: null,
+        ...body,
+      };
+      table.push(row);
+      return respondWrite(res, req, [row], url);
+    }
+    if (req.method === "PATCH" || req.method === "DELETE") {
+      const matching = applyQuery(table, url, req, { paginate: false })
+        .filter((row) => isOwn(row) && row.status === "pending");
+      if (req.method === "PATCH") {
+        const changes = await readJson(req);
+        for (const row of matching) Object.assign(row, changes, { updated_at: new Date().toISOString() });
+      } else {
+        for (const row of matching) table.splice(table.indexOf(row), 1);
       }
       return respondWrite(res, req, matching, url);
     }
@@ -664,6 +715,32 @@ async function handle(req, res) {
       for (const t of state.catalog.technicians) if (t.profile_id === userId) t.profile_id = null;
     };
     const fn = path.slice("/rest/v1/rpc/".length);
+    if (fn === "approve_technician_change" || fn === "reject_technician_change") {
+      const request = state.catalog.changeRequests.find((row) => row.id === body.request_id);
+      if (!request) return send(res, 404, { code: "P0002", message: "change_request_not_found" });
+      if (request.status !== "pending")
+        return send(res, 409, { code: "23505", message: "change_request_not_pending" });
+      const record = state.catalog.technicians.find((row) => row.id === request.technician_id);
+      let obsolete = null;
+      if (fn === "approve_technician_change") {
+        if (!record) return send(res, 404, { code: "P0002", message: "change_request_not_found" });
+        const previous = record.photo_path ?? null;
+        if (request.description_changed) record.description = request.new_description;
+        if (request.phone_changed) record.phone = request.new_phone;
+        if (request.photo_change === "replace") record.photo_path = request.new_photo_path;
+        if (request.photo_change === "remove") record.photo_path = null;
+        request.status = "approved";
+        obsolete =
+          (request.photo_change === "replace" || request.photo_change === "remove") &&
+          previous && previous !== request.new_photo_path ? previous : null;
+      } else {
+        request.status = "rejected";
+        obsolete = request.new_photo_path ?? null;
+      }
+      request.reviewed_by = caller.id;
+      request.reviewed_at = new Date().toISOString();
+      return send(res, 200, [{ technician_id: request.technician_id, obsolete_photo_path: obsolete }]);
+    }
     if (fn === "list_accounts") {
       const rank = { owner: 0, admin: 1, technician: 2 };
       return send(res, 200, [...state.users.values()].filter((u) => u.profile)

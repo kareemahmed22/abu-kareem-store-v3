@@ -41,7 +41,7 @@ async function signIn(
 ) {
   await page.goto(options.next ? `/login?next=${encodeURIComponent(options.next)}` : "/login");
   await page.getByLabel("البريد الإلكتروني").fill(email);
-  await page.getByLabel("كلمة المرور").fill(options.password ?? PASSWORD);
+  await page.getByLabel("كلمة المرور", { exact: true }).fill(options.password ?? PASSWORD);
   await solveCaptcha(page, options.captchaToken);
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
 }
@@ -96,7 +96,7 @@ test.describe("4: visitors", () => {
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/login\?next=%2Fadmin$/);
     await page.getByLabel("البريد الإلكتروني").fill(users.admin);
-    await page.getByLabel("كلمة المرور").fill(PASSWORD);
+    await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
     await solveCaptcha(page);
     await expect(page.getByRole("button", { name: "تسجيل الدخول" })).toBeEnabled();
     await page.getByRole("button", { name: "تسجيل الدخول" }).click();
@@ -223,7 +223,7 @@ test.describe("8-9: session refresh and expiry", () => {
     // Signing in again works once the Auth server is back, and returns to /admin.
     await mock.config({ rejectRefresh: false });
     await page.getByLabel("البريد الإلكتروني").fill(users.admin);
-    await page.getByLabel("كلمة المرور").fill(PASSWORD);
+    await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
     await solveCaptcha(page);
     await page.getByRole("button", { name: "تسجيل الدخول" }).click();
     await expect(page).toHaveURL(/\/admin$/);
@@ -253,7 +253,7 @@ test.describe("sign-in errors", () => {
     await expect(alert).toHaveText("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
     expect(await sessionCookies(page)).toEqual([]);
     await expect(page.getByLabel("البريد الإلكتروني")).toHaveValue(users.admin);
-    await expect(page.getByLabel("كلمة المرور")).toHaveValue("");
+    await expect(page.getByLabel("كلمة المرور", { exact: true })).toHaveValue("");
 
     await signIn(page, "nobody@e2e.test");
     await expect(page.getByRole("alert").filter({ hasText: "غير صحيحة" })).toHaveText(
@@ -264,7 +264,7 @@ test.describe("sign-in errors", () => {
   test("login cannot proceed without a CAPTCHA token", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("البريد الإلكتروني").fill(users.admin);
-    await page.getByLabel("كلمة المرور").fill(PASSWORD);
+    await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
     const submit = page.getByRole("button", { name: "تسجيل الدخول" });
     await expect(submit).toBeDisabled();
     await expect(page.getByText("أكمل التحقق الأمني لتفعيل زر الدخول.")).toBeVisible();
@@ -321,7 +321,7 @@ test.describe("sign-in errors", () => {
     await expect(page.getByRole("button", { name: "تسجيل الدخول" })).toBeDisabled();
 
     // A new challenge lets the same user in.
-    await page.getByLabel("كلمة المرور").fill(PASSWORD);
+    await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
     await solveCaptcha(page);
     await page.getByRole("button", { name: "تسجيل الدخول" }).click();
     await expect(page).toHaveURL(/\/admin$/);
