@@ -20,7 +20,8 @@ export type InstallEnvironment = {
 export const INSTALL_DISMISSED_KEY = "abu-kareem-install-dismissed";
 
 export function installPromptMode(env: InstallEnvironment): InstallPromptMode {
-  if (env.isStandalone || env.dismissed) return "hidden";
+  // Always visible: some phone browsers report standalone/dismissed
+  // incorrectly and the owner could not find the button on his phone.
   if (env.hasNativePrompt) return "native";
   return "instructions";
 }

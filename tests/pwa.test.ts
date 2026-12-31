@@ -72,11 +72,11 @@ describe("install prompt visibility", () => {
     expect(installPromptMode({ ...base, isIosSafari: true })).toBe("instructions");
   });
 
-  it("stays hidden once installed, after dismissal, or with no install path", () => {
-    expect(installPromptMode({ ...base, isStandalone: true, hasNativePrompt: true })).toBe(
-      "hidden",
+  it("always shows, even if the phone reports standalone or dismissed", () => {
+    expect(installPromptMode({ ...base, isStandalone: true })).toBe("instructions");
+    expect(installPromptMode({ ...base, dismissed: true, isIosSafari: true })).toBe(
+      "instructions",
     );
-    expect(installPromptMode({ ...base, dismissed: true, isIosSafari: true })).toBe("hidden");
     expect(installPromptMode(base)).toBe("instructions");
   });
 
