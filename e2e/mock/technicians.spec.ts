@@ -19,7 +19,7 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
   await solveCaptcha(page);
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
-  await page.waitForURL(/\/(admin|account)(\?|$)/);
+  await page.waitForURL(/\/(admin|account|technician)(\?|$)/);
 }
 
 const published = (name: string, slug: string, extra: Record<string, unknown> = {}) =>
@@ -358,5 +358,74 @@ test.describe("administration", () => {
     });
     expect(response.status()).toBe(403);
     expect((await mock.catalog()).technicians).toHaveLength(0);
+  });
+});
+
+test.describe("owner controls on the public directory", () => {
+  test("the owner manages technicians from their public cards and stays on the page", async ({ page }) => {
+    const live = await published("فني ظاهر", "live-card");
+    await mock.addTechnician({ name: "فني مخفي", slug: "hidden-card", is_published: false });
+    await signIn(page, users.owner);
+
+    await page.goto("/technicians");
+    await expect(page.getByText(/وضع الإدارة/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "إضافة فني" })).toHaveAttribute(
+      "href",
+      "/admin/technicians/new?from=technicians",
+    );
+    // Hidden records show for the owner, labelled, with a show control.
+    const hiddenCard = page.locator("li", { hasText: "فني مخفي" });
+    await expect(hiddenCard.getByText("مخفي من العرض")).toBeVisible();
+    await expect(hiddenCard.getByRole("button", { name: "إظهار فني «فني مخفي» في العرض" })).toBeVisible();
+    await expect(hiddenCard.getByRole("link", { name: /شوف التفاصيل/ })).toHaveCount(0);
+    // Edit goes straight to the technician form, marked to return here.
+    await expect(page.getByRole("link", { name: "تعديل فني «فني ظاهر»" })).toHaveAttribute(
+      "href",
+      `/admin/technicians/${live.id}?from=technicians`,
+    );
+
+    // Hide from the card: lands back on the public page, card now labelled.
+    await page.getByRole("button", { name: "إخفاء فني «فني ظاهر» من العرض" }).click();
+    await page.getByRole("button", { name: "إخفاء من العرض", exact: true }).click();
+    await expect(page).toHaveURL(/\/technicians\?hidden=1$/);
+    await expect(page.getByText(/تم إخفاء الفني من العرض/)).toBeVisible();
+    const liveCard = page.locator("li", { hasText: "فني ظاهر" });
+    await expect(liveCard.getByText("مخفي من العرض")).toBeVisible();
+
+    // Show it again from the same card.
+    await liveCard.getByRole("button", { name: "إظهار فني «فني ظاهر» في العرض" }).click();
+    await page.getByRole("button", { name: "إظهار", exact: true }).click();
+    await expect(page).toHaveURL(/\/technicians\?shown=1$/);
+    expect((await mock.catalog()).technicians.find((row) => row.id === live.id)).toMatchObject({
+      is_published: true,
+    });
+
+    // Delete from the card, still on the public page.
+    await page
+      .locator("li", { hasText: "فني مخفي" })
+      .getByRole("button", { name: "حذف فني «فني مخفي»" })
+      .click();
+    await page.getByRole("button", { name: "احذف نهائيًا" }).click();
+    await expect(page).toHaveURL(/\/technicians\?deleted=1$/);
+    await expect(page.getByText("تم حذف الفني نهائيًا.")).toBeVisible();
+    expect((await mock.catalog()).technicians.map((row) => row.slug)).toEqual(["live-card"]);
+  });
+
+  test("a customer and a technician see no management controls on the directory", async ({ page }) => {
+    await published("فني ظاهر", "live-card");
+    await mock.addTechnician({ name: "فني مخفي", slug: "hidden-card", is_published: false });
+    await mock.addUser({ email: "tech@e2e.test", role: "technician" });
+
+    for (const email of [users.customer, "tech@e2e.test"]) {
+      await signIn(page, email);
+      await page.goto("/technicians");
+      await expect(page.getByRole("heading", { name: "فني ظاهر", level: 2 })).toBeVisible();
+      await expect(page.getByText("فني مخفي")).toHaveCount(0);
+      await expect(page.getByText(/وضع الإدارة/)).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "إضافة فني" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: /تعديل فني/ })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /إخفاء فني|حذف فني/ })).toHaveCount(0);
+      await page.context().clearCookies();
+    }
   });
 });

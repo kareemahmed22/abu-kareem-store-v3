@@ -94,6 +94,17 @@ export function decideAccess(
   }
 }
 
+/**
+ * May this session manage technicians inline on the public directory?
+ * The same `technicians:manage` permission the admin pages and actions
+ * demand (owner and manager); visitors, technicians and customers never
+ * see management controls. Hiding them is presentation only: every
+ * action re-checks the permission on the server.
+ */
+export function canManageTechnicians(state: SessionState): boolean {
+  return state.status === "active" && hasPermission(state.user, "technicians:manage");
+}
+
 export function homePathFor(role: UserRole): ProtectedPath {
   const user = { role, isActive: true };
   if (hasPermission(user, "admin:access")) return "/admin";

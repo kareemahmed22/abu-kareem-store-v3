@@ -63,16 +63,28 @@ export async function updateTechnician(
   return state;
 }
 
-/** Hide from (or show in) the directory straight from the list. */
+/**
+ * Where a list action lands afterwards. The form carries `returnTo`, which
+ * is client input, so only the public directory is honoured (the manager's
+ * inline card controls); everything else lands on the admin list as before.
+ */
+function listPath(formData: FormData | undefined, query: string) {
+  const base = formData?.get("returnTo") === "/technicians" ? "/technicians" : "/admin/technicians";
+  return `${base}?${query}`;
+}
+
+/** Hide from (or show in) the directory straight from the list or the public card. */
 export async function setTechnicianVisibility(
   id: string,
   published: boolean,
+  _previous?: TechnicianFormState,
+  formData?: FormData,
 ): Promise<TechnicianFormState> {
   const db = await adminClient();
   const state = await setTechnicianPublishedRecord(db, id, published);
   if (state.status !== "success") return state;
   refresh(id);
-  redirect(`/admin/technicians?${published ? "shown" : "hidden"}=1`);
+  redirect(listPath(formData, `${published ? "shown" : "hidden"}=1`));
 }
 
 export async function deleteTechnician(
@@ -84,7 +96,7 @@ export async function deleteTechnician(
   const state = await deleteTechnicianRecord(db, id, formData.get("confirm") === "yes");
   if (state.status !== "success") return state;
   refresh();
-  redirect("/admin/technicians?deleted=1");
+  redirect(listPath(formData, "deleted=1"));
 }
 
 // Photo upload is the same three steps as product images: a one-file permission,

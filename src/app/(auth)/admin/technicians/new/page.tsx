@@ -32,8 +32,11 @@ const emptyValues: TechnicianFormValues = {
   active: "active",
 };
 
-export default async function NewTechnicianPage() {
+export default async function NewTechnicianPage({
+  searchParams,
+}: PageProps<"/admin/technicians/new">) {
   await requirePermission("technicians:manage", "/admin");
+  const fromDirectory = (await searchParams).from === "technicians";
   return (
     <PageMain>
       <PageHeader title="إضافة فني" description="املى البيانات ودوس إضافة: السجل يتعمل، وحساب الفني يتربط فورًا لو مسجل، أو يتحفظ إيميله ويتربط تلقائيًا أول ما يسجل." />
@@ -51,7 +54,9 @@ export default async function NewTechnicianPage() {
           />
         </Card>
         <Button asChild variant="ghost" className="mt-4">
-          <Link href="/admin/technicians">العودة إلى الفنيين</Link>
+          <Link href={fromDirectory ? "/technicians" : "/admin/technicians"}>
+            {fromDirectory ? "العودة إلى صفحة الفنيين" : "العودة إلى الفنيين"}
+          </Link>
         </Button>
       </Container>
     </PageMain>

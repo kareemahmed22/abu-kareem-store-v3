@@ -56,6 +56,7 @@ export default async function EditTechnicianPage({
   const created = query.created === "1";
   const createdLink = query.link;
   const photoFailed = query.photo === "failed";
+  const fromDirectory = query.from === "technicians";
   const visible = technician.isPublished && technician.isActive;
 
   return (
@@ -67,7 +68,7 @@ export default async function EditTechnicianPage({
             {createdLink === "linked"
               ? "تمت إضافة الفني وربط حسابه، وبقى دوره فني على طول."
               : createdLink === "pending"
-                ? "تمت إضافة الفني، وإيميله محفوظ كربط معلّق: أول ما يسجل بنفس الإيميل (جوجل أو إيميل وكلمة سر) هيتربط تلقائيًا وياخد دور فني من غير أي خطوة منك."
+                ? "تمت إضافة الفني، وإيميله محفوظ كربط معلّق: لسه مفيش حساب مؤكد بالإيميل ده. أول ما الفني يسجل بنفس الإيميل ويأكده (الدخول بجوجل بيأكد على طول) هيتربط تلقائيًا وياخد دور فني من غير أي خطوة منك. لو هو مسجل أصلًا، اتأكد إن الإيميل مكتوب هنا زي إيميل تسجيله بالظبط."
                 : "تمت إضافة الفني من غير حساب. تقدر تضيف إيميله من بيانات الفني تحت في أي وقت عشان يتربط بحسابه."}
             {photoFailed && " بس الصورة ما اترفعتش، ارفعها من قسم «صورة الفني» تحت."}
           </p>
@@ -95,7 +96,9 @@ export default async function EditTechnicianPage({
             <span className="text-sm text-muted-foreground">غير ظاهر للزوار (يظهر المنشور والمفعّل فقط)</span>
           )}
           <Button asChild variant="ghost" className="ms-auto">
-            <Link href="/admin/technicians">العودة إلى الفنيين</Link>
+            <Link href={fromDirectory ? "/technicians" : "/admin/technicians"}>
+              {fromDirectory ? "العودة إلى صفحة الفنيين" : "العودة إلى الفنيين"}
+            </Link>
           </Button>
         </div>
 

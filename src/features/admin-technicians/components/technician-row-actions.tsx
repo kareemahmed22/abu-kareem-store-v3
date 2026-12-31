@@ -112,18 +112,30 @@ const name = (technicianName: string) => (
   <span className="font-bold break-words text-foreground">«{technicianName}»</span>
 );
 
-/** Hide a published technician from the directory, or show a hidden one again. */
+/**
+ * Hide a published technician from the directory, or show a hidden one again.
+ * `compact` shortens the trigger for the public card's admin bar (the
+ * aria-label stays explicit); `returnTo` is carried in the form so the
+ * action can land back on the page the manager acted from.
+ */
 export function TechnicianVisibilityButton({
   action,
   technicianName,
   isPublished,
   isActive,
+  compact = false,
+  returnTo,
+  triggerClassName,
 }: {
   action: Action;
   technicianName: string;
   isPublished: boolean;
   isActive: boolean;
+  compact?: boolean;
+  returnTo?: string;
+  triggerClassName?: string;
 }) {
+  const hiddenFields = returnTo ? { returnTo } : undefined;
   if (!isPublished) {
     return (
       <ConfirmDialog
@@ -131,10 +143,11 @@ export function TechnicianVisibilityButton({
         trigger={
           <>
             <Eye aria-hidden="true" />
-            إظهار في العرض
+            {compact ? "إظهار" : "إظهار في العرض"}
           </>
         }
         triggerLabel={`إظهار فني «${technicianName}» في العرض`}
+        triggerClassName={triggerClassName}
         title="إظهار الفني في العرض؟"
         description={
           <>
@@ -144,6 +157,7 @@ export function TechnicianVisibilityButton({
         }
         confirmLabel="إظهار"
         pendingLabel="جارٍ الإظهار…"
+        hiddenFields={hiddenFields}
       />
     );
   }
@@ -153,19 +167,20 @@ export function TechnicianVisibilityButton({
       trigger={
         <>
           <EyeOff aria-hidden="true" />
-          إخفاء من العرض
+          {compact ? "إخفاء" : "إخفاء من العرض"}
         </>
       }
       triggerLabel={`إخفاء فني «${technicianName}» من العرض`}
+      triggerClassName={triggerClassName}
       title="إخفاء الفني من العرض؟"
       description={
         <>
-          هيختفي {name(technicianName)} من دليل الفنيين فورًا، بس بياناته هتفضل محفوظة هنا وتقدر تظهره تاني في أي
-          وقت.
+          هيختفي {name(technicianName)} من دليل الفنيين فورًا، بس بياناته هتفضل محفوظة وتقدر تظهره تاني في أي وقت.
         </>
       }
       confirmLabel="إخفاء من العرض"
       pendingLabel="جارٍ الإخفاء…"
+      hiddenFields={hiddenFields}
     />
   );
 }
@@ -176,11 +191,15 @@ export function DeleteTechnicianButton({
   technicianName,
   isPublished,
   triggerLabel = "حذف",
+  returnTo,
+  triggerClassName,
 }: {
   action: Action;
   technicianName: string;
   isPublished: boolean;
   triggerLabel?: string;
+  returnTo?: string;
+  triggerClassName?: string;
 }) {
   return (
     <ConfirmDialog
@@ -192,7 +211,7 @@ export function DeleteTechnicianButton({
         </>
       }
       triggerLabel={`حذف فني «${technicianName}»`}
-      triggerClassName="border-destructive/70 text-destructive hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
+      triggerClassName={`border-destructive/70 text-destructive hover:border-destructive hover:bg-destructive/10 hover:text-destructive ${triggerClassName ?? ""}`}
       title="حذف الفني نهائيًا؟"
       description={
         <>
@@ -204,7 +223,7 @@ export function DeleteTechnicianButton({
       confirmLabel="احذف نهائيًا"
       pendingLabel="جارٍ الحذف…"
       confirmVariant="destructive"
-      hiddenFields={{ confirm: "yes" }}
+      hiddenFields={{ confirm: "yes", ...(returnTo ? { returnTo } : {}) }}
     />
   );
 }

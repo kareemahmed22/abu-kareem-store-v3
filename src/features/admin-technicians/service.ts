@@ -37,12 +37,14 @@ export const technicianAdminMessages = {
   emailInvalid: "اكتب بريدًا إلكترونيًا صحيحًا، أو اتركه فارغًا.",
   createdLinked: "تمت إضافة الفني وربط حسابه، وبقى دوره فني على طول.",
   createdPending:
-    "تمت إضافة الفني، وإيميله محفوظ كربط معلّق: أول ما يسجل بنفس الإيميل هيتربط تلقائيًا وياخد دور فني.",
+    "تمت إضافة الفني، وإيميله محفوظ كربط معلّق: لسه مفيش حساب مؤكد بالإيميل ده، فأول ما الفني يسجل بنفس الإيميل ويأكده (الدخول بجوجل بيأكد على طول) هيتربط تلقائيًا وياخد دور فني. لو هو مسجل أصلًا، اتأكد إن الإيميل مكتوب هنا زي إيميل تسجيله بالظبط.",
   createdNone: "تمت إضافة الفني من غير حساب. تقدر تضيف إيميله في أي وقت عشان يتربط بحسابه.",
   savedLinked: "تم حفظ التغييرات، وحساب الفني مربوط.",
   savedPending:
-    "تم حفظ التغييرات. الإيميل محفوظ كربط معلّق: أول ما الفني يسجل بنفس الإيميل هيتربط تلقائيًا.",
+    "تم حفظ التغييرات. الإيميل محفوظ كربط معلّق: لسه مفيش حساب مؤكد بالإيميل ده، فأول ما الفني يسجل بنفس الإيميل ويأكده (الدخول بجوجل بيأكد على طول) هيتربط تلقائيًا. لو هو مسجل أصلًا، اتأكد إن الإيميل مكتوب هنا زي إيميل تسجيله بالظبط.",
   linkFailedAfterSave: "اتحفظت بيانات الفني، بس ربط الحساب ما تمش.",
+  linkNotActivated:
+    "ربط الفني بحسابه لسه مش مفعّل على قاعدة البيانات: ميجريشن ربط الفنيين (20261231130000_technician_pending_account_link.sql) لسه ما اتطبقش على Supabase، فالإضافة ما اتحفظتش. طبّق الميجريشن الأول وبعدين جرّب تاني.",
 } as const;
 
 /** Only the error class and message reach the log: never request data (phone numbers included). */
@@ -79,6 +81,20 @@ function linkFailure(
 ): TechnicianFormState | null {
   const code = error?.message ?? "";
   const emailError = (message: string) => failure(values, { email: message }, messages.fix);
+  // The app shipped before its database migration was applied: the link RPC
+  // (or the pending_email column) does not exist yet. Say so plainly instead
+  // of a generic failure the owner cannot act on.
+  if (
+    error?.code === "PGRST202" ||
+    error?.code === "PGRST204" ||
+    error?.code === "42883" ||
+    error?.code === "42703" ||
+    code.includes("could not find the function") ||
+    code.includes("schema cache")
+  ) {
+    logDbError(scope, error);
+    return failure(values, {}, messages.linkNotActivated);
+  }
   if (code.includes("pending_email_taken") || code.includes("technicians_pending_email_key")) {
     logDbError(scope, error);
     return emailError(messages.emailPendingTaken);
@@ -210,7 +226,10 @@ export async function updateTechnicianRecord(db: Db, id: string, source: FormDat
   });
   if (linkError) {
     const link = linkFailure("update technician link", linkError, values);
-    if (link) return { ...link, message: `${messages.linkFailedAfterSave} ${link.fieldErrors?.email ?? ""}`.trim() };
+    if (link) {
+      const detail = link.fieldErrors?.email ?? (link.message !== messages.fix ? link.message : "");
+      return { ...link, message: `${messages.linkFailedAfterSave} ${detail ?? ""}`.trim() };
+    }
     return dbFailure("update technician link", linkError, values);
   }
   const row = z.array(linkRowSchema).safeParse(linkRows ?? []);
