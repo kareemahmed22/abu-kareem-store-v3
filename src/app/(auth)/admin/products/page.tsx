@@ -8,6 +8,7 @@ import { Container } from "@/components/layout/container";
 import { PageMain } from "@/components/layout/page-main";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { PriceText } from "@/components/shared/price-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -53,7 +54,11 @@ function ProductRow({ product }: { product: AdminProductRow }) {
           <dd>{product.categoryName}</dd>
           <dt className="text-muted-foreground">السعر</dt>
           <dd>
-            {product.pricePiasters === null ? "بدون سعر" : formatCurrency(product.pricePiasters / 100)}
+            {product.pricePiasters === null ? (
+              "بدون سعر"
+            ) : (
+              <PriceText>{formatCurrency(product.pricePiasters / 100)}</PriceText>
+            )}
           </dd>
           <dt className="text-muted-foreground">آخر تحديث</dt>
           <dd>{formatDate(new Date(product.updatedAt))}</dd>

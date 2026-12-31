@@ -319,6 +319,20 @@ html[data-theme="light"] {
   animation: bar-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
 }
 
+/*
+ * While the side menu is open the floating bars slide away instead of
+ * crowding the drawer. Unlayered on purpose: it must beat the layered
+ * `animate-bar-in` utility, whose fill would otherwise pin opacity.
+ */
+html[data-mobile-nav-open="true"] .mobile-action-bar,
+html[data-mobile-nav-open="true"] .compare-bar {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(100% + 1rem));
+  visibility: hidden;
+}
+
 /* Header gains its glow line as the page scrolls (progressive enhancement). */
 @utility header-glow {
   box-shadow:
@@ -598,6 +612,19 @@ html[data-theme="light"] {
   html {
     scroll-behavior: smooth;
   }
+
+  /*
+   * Phones carry the floating action bar (~3rem tall plus its offset):
+   * anchor jumps and keyboard focus must land clear of it, and while the
+   * side menu is open the bar slides away instead of crowding the drawer.
+   * The footer's bottom padding reserves the matching end-of-scroll space.
+   */
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+    }
+  }
+
 
   /*
    * Scroll reveal: elements start hidden only after JS confirms it can

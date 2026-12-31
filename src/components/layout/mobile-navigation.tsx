@@ -3,7 +3,7 @@
 import { Menu, MessageCircle, Phone, Radio, Search, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,16 @@ export function MobileNavigation() {
   const call = shopPhoneHref();
   const chat = shopWhatsappHref("أهلًا محل أبو كريم، عندي سؤال.");
 
+  // Flag the open drawer on <html> so the floating mobile action bar can
+  // step aside instead of crowding the side menu (see globals.css).
+  useEffect(() => {
+    if (!open) return;
+    document.documentElement.dataset.mobileNavOpen = "true";
+    return () => {
+      delete document.documentElement.dataset.mobileNavOpen;
+    };
+  }, [open]);
+
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
@@ -29,7 +39,7 @@ export function MobileNavigation() {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="bg-aurora-wash fixed inset-y-0 start-0 z-50 flex w-[min(20rem,85vw)] flex-col gap-4 overflow-y-auto border-e border-white/10 bg-background p-4 text-foreground shadow-raised"
+          className="bg-aurora-wash fixed inset-y-0 start-0 z-50 flex w-[min(20rem,85vw)] flex-col gap-4 overflow-y-auto border-e border-white/10 bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-raised"
         >
           <div className="flex items-center justify-between">
             <Dialog.Title className="text-lg font-bold">القائمة</Dialog.Title>

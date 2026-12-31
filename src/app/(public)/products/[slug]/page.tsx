@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { Container } from "@/components/layout/container";
 import { PageMain } from "@/components/layout/page-main";
+import { PriceText } from "@/components/shared/price-text";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { Badge } from "@/components/ui/badge";
@@ -76,8 +77,10 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               {product.isPlaceholder && <Badge variant="notice">منتج استرشادي</Badge>}
             </div>
             <h1 className="text-title">{product.name}</h1>
-            <p className="text-4xl font-black text-primary">
-              {formatPrice(product.pricePiasters)}
+            <p>
+              <PriceText className="text-3xl font-black text-primary sm:text-4xl">
+                {formatPrice(product.pricePiasters)}
+              </PriceText>
             </p>
             {product.description && (
               <div className="rounded-3xl border bg-card p-5 shadow-card">

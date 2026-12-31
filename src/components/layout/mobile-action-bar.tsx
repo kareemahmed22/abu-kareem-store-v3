@@ -6,9 +6,16 @@ import { usePathname } from "next/navigation";
 
 import { shopPhoneHref, shopWhatsappHref } from "@/lib/whatsapp";
 
+const itemClass =
+  "flex min-h-10 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-extrabold leading-none";
+
 /**
- * Fixed thumb bar on phones: the three things a shop visitor actually does.
- * Hidden from `md` up, where the header already carries them.
+ * Compact floating thumb bar on phones: the three things a shop visitor
+ * actually does, icon beside label in one short row. Hidden from `md` up,
+ * where the header already carries them, and hidden while the side menu is
+ * open (see `data-mobile-nav-open` in globals.css) so it never competes
+ * with the drawer. The footer reserves matching bottom space so the bar
+ * covers nothing at the end of the scroll.
  */
 export function MobileActionBar() {
   const pathname = usePathname();
@@ -19,22 +26,19 @@ export function MobileActionBar() {
   return (
     <nav
       aria-label="تواصل سريع"
-      className="animate-bar-in card-glass fixed inset-x-3 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-3 gap-1 rounded-full border border-white/15 bg-background/80 p-1 text-foreground shadow-raised backdrop-blur-xl md:hidden"
+      className="mobile-action-bar animate-bar-in card-glass fixed inset-x-3 bottom-[max(0.375rem,env(safe-area-inset-bottom))] z-40 mx-auto grid max-w-sm grid-cols-3 gap-1 rounded-full border border-white/15 bg-background/85 p-1 text-foreground shadow-raised backdrop-blur-xl transition-[opacity,transform,visibility] duration-300 md:hidden"
     >
       <Link
         href="/products"
         aria-current={onProducts ? "page" : undefined}
-        className="flex min-h-11 flex-col items-center justify-center gap-0 rounded-full text-[11px] font-extrabold leading-tight hover:bg-accent aria-[current=page]:bg-aurora aria-[current=page]:text-white"
+        className={`${itemClass} hover:bg-accent aria-[current=page]:bg-aurora aria-[current=page]:text-white`}
       >
-        <LayoutGrid aria-hidden="true" className="size-[18px]" />
+        <LayoutGrid aria-hidden="true" className="size-4 shrink-0" />
         المنتجات
       </Link>
       {call && (
-        <a
-          href={call}
-          className="flex min-h-11 flex-col items-center justify-center gap-0 rounded-full text-[11px] font-extrabold leading-tight hover:bg-accent"
-        >
-          <Phone aria-hidden="true" className="size-[18px]" />
+        <a href={call} className={`${itemClass} hover:bg-accent`}>
+          <Phone aria-hidden="true" className="size-4 shrink-0" />
           اتصل
         </a>
       )}
@@ -43,9 +47,9 @@ export function MobileActionBar() {
           href={chat}
           target="_blank"
           rel="noreferrer"
-          className="flex min-h-11 flex-col items-center justify-center gap-0 rounded-full bg-whatsapp text-[11px] font-extrabold text-whatsapp-foreground"
+          className={`${itemClass} bg-whatsapp text-whatsapp-foreground`}
         >
-          <MessageCircle aria-hidden="true" className="size-[18px]" />
+          <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
           واتساب
         </a>
       )}
