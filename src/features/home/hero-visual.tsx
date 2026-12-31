@@ -3,11 +3,11 @@ import Image from "next/image";
 import { heroBannerAlt, heroBannerSrc } from "./hero-banner";
 
 /**
- * Owner banner in a cinematic glass frame: cyan glow rim and soft shadow
- * bridge the green/gold artwork with the blue hero, a slow light sweep
+ * Shop logo in a cinematic glass frame: cyan glow rim and soft shadow
+ * blend the navy/gold artwork into the blue hero, a slow light sweep
  * crosses it, and the whole card levitates gently. No floating chips —
- * the banner already carries the name and services, and chips would cover
- * the owner's face. Motion is disabled under prefers-reduced-motion.
+ * the logo already carries the name and services.
+ * Motion is disabled under prefers-reduced-motion.
  */
 export function HeroVisual() {
   return (
@@ -20,12 +20,12 @@ export function HeroVisual() {
       <div className="animate-float-late relative">
         <div className="relative overflow-hidden rounded-[1.5rem] bg-gradient-to-bl from-cyan-300/70 via-white/15 to-amber-400/70 p-[1.5px] shadow-signal sm:rounded-[2rem]">
           <div className="card-glass relative overflow-hidden rounded-[calc(1.5rem-1.5px)] p-1.5 sm:rounded-[calc(2rem-1.5px)] sm:p-2">
-          <div className="relative aspect-[1024/533] overflow-hidden rounded-[1.15rem] sm:rounded-[1.6rem]">
+          <div className="relative aspect-[1024/732] overflow-hidden rounded-[1.15rem] sm:rounded-[1.6rem]">
             <Image
               src={heroBannerSrc}
               alt={heroBannerAlt}
               width={1024}
-              height={533}
+              height={732}
               priority
               fetchPriority="high"
               sizes="(min-width: 1024px) 40vw, 100vw"
@@ -39,7 +39,7 @@ export function HeroVisual() {
             {/* Bottom fade into the hero so the frame edge feels lit, not pasted. */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#030d1d]/45 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#030d1d]/25 to-transparent"
             />
             </div>
           </div>

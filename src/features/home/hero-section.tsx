@@ -15,10 +15,10 @@ const assurances = [
 ];
 
 /**
- * Cinematic home hero: the owner's green/gold banner is the star, lit by
+ * Cinematic home hero: the navy/gold shop logo is the star, lit by
  * the blue signal sky. Mobile stacks headline, actions, banner, then a
- * glass assurance bar; desktop splits text and banner with the bar
- * spanning both. Gold accents echo the banner without fighting the blue.
+ * glass assurance bar; desktop splits text and logo with the bar
+ * spanning both. Gold accents echo the logo without fighting the blue.
  */
 export function HeroSection() {
   const chat = shopWhatsappHref("أهلًا محل أبو كريم، محتاج خدمة أو منتج.");
@@ -29,7 +29,7 @@ export function HeroSection() {
       aria-labelledby="hero-title"
       className="theme-dark bg-signal-arcs relative overflow-hidden text-foreground"
     >
-      {/* Cinematic sky: stars, aurora, gold bloom behind the banner. */}
+      {/* Cinematic sky: stars, aurora, gold bloom behind the logo. */}
       <div aria-hidden="true" className="bg-stars animate-arc-pulse pointer-events-none absolute inset-0 opacity-60" />
       <div
         aria-hidden="true"

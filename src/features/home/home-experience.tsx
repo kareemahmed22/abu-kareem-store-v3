@@ -34,8 +34,8 @@ import { RailDots } from "./rail-dots";
 
 /**
  * Orbital-night home experience:
- * 1) split cinematic hero — copy, search and actions beside the owner's
- *    banner framed in glowing orbit rings with floating service chips,
+ * 1) split cinematic hero — copy, search and actions beside the shop
+ *    logo framed in glowing orbit rings with floating service chips,
  * 2) bento shortcuts to finder / compare / products,
  * 3) colour-coded category rail, 4) featured products snap slider,
  * 5) services accordion, 6) trust + contact finale.
@@ -140,7 +140,7 @@ export function PortalHero() {
           </div>
         </div>
 
-        {/* Owner banner in an orbital frame with floating chips. */}
+        {/* Shop logo in an orbital frame with floating chips. */}
         <div className="animate-rise-slow relative mx-auto w-full max-w-xl [animation-delay:180ms] lg:max-w-none">
           <div
             aria-hidden="true"
@@ -151,16 +151,16 @@ export function PortalHero() {
             className="animate-orbit-reverse pointer-events-none absolute -inset-12 hidden rounded-[4rem] border border-violet/15 sm:block"
           />
           <div className="ring-aurora relative overflow-hidden rounded-[1.75rem] border border-white/15 shadow-raised sm:rounded-[2rem]">
-            <div className="relative aspect-[1024/533] w-full overflow-hidden">
+            <div className="relative aspect-[1024/732] w-full overflow-hidden">
               <Image
                 src={heroBannerSrc}
                 alt={heroBannerAlt}
                 width={1024}
-                height={533}
+                height={732}
                 priority
                 fetchPriority="high"
                 sizes="(min-width: 1024px) 50vw, 100vw"
-                className="banner-parallax size-full object-cover object-[center_28%]"
+                className="banner-parallax size-full object-cover object-center"
               />
               <div
                 aria-hidden="true"
@@ -168,11 +168,11 @@ export function PortalHero() {
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#020a18]/45 via-transparent to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#020a18]/25 via-transparent to-transparent"
               />
             </div>
           </div>
-          <p className="animate-float card-glass absolute -bottom-4 start-4 inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[13px] font-black shadow-card sm:start-6">
+          <p className="animate-float card-glass absolute -bottom-6 start-4 sm:-bottom-4 inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[13px] font-black shadow-card sm:start-6">
             <Wrench aria-hidden="true" className="size-4 text-amber-300" />
             تركيب وصيانة وضبط إشارة
           </p>

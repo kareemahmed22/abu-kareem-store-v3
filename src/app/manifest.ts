@@ -4,9 +4,9 @@ import { siteConfig } from "@/config/site";
 
 /**
  * Web app manifest: lets visitors install «محل أبو كريم» as an app.
- * Icons are generated from public/images/abu-kareem-banner.jpg into
- * public/icons/ (square crop of the wordmark; the maskable one keeps the
- * name inside the launcher safe zone).
+ * Icons are generated from the shop logo (dish + «أبو كريم» wordmark on
+ * navy) into public/icons/ as square versions; the maskable one keeps
+ * the logo inside the launcher safe zone.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
