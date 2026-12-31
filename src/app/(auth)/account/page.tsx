@@ -20,7 +20,8 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
       <UserSummary user={user}>
         {error === "forbidden" && (
           <p role="alert" className="font-bold text-destructive">
-            ليست لديك صلاحية لفتح هذه الصفحة.
+            ليست لديك صلاحية لفتح هذه الصفحة. لو محتاج صلاحيات إدارة، اطلبها من مالك المحل
+            يمنحها لحسابك من صفحة «الحسابات والصلاحيات».
           </p>
         )}
         {hasPermission(user, "admin:access") && (

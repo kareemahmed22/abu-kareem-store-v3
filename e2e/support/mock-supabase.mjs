@@ -827,6 +827,7 @@ async function handle(req, res) {
       if (!target) return send(res, 404, { code: "P0002", message: "account_not_found" });
       if (target.id === caller.id) return send(res, 403, { code: "42501", message: "cannot_modify_self" });
       if (target.profile?.role === "owner") return send(res, 403, { code: "42501", message: "cannot_modify_owner" });
+      if (target.profile && !target.profile.is_active) return send(res, 403, { code: "42501", message: "account_inactive" });
       target.profile = { full_name: target.profile?.full_name ?? null, role: "admin", is_active: true };
       unlink(target.id);
       for (const t of state.catalog.technicians)
@@ -842,7 +843,11 @@ async function handle(req, res) {
       if (target.id === caller.id) return send(res, 403, { code: "42501", message: "cannot_modify_self" });
       if (record.profile_id && record.profile_id !== target.id)
         return send(res, 409, { code: "23505", message: "technician_already_linked" });
+      if (state.catalog.technicians.some((t) => t.id !== record.id && t.pending_email === target.email.toLowerCase()))
+        return send(res, 409, { code: "23505", message: "pending_email_taken" });
       if (target.profile?.role === "owner") return send(res, 403, { code: "42501", message: "cannot_modify_owner" });
+      if (target.profile?.role === "admin") return send(res, 403, { code: "42501", message: "account_is_admin" });
+      if (target.profile && !target.profile.is_active) return send(res, 403, { code: "42501", message: "account_inactive" });
       const existing = state.catalog.technicians.find((t) => t.profile_id === target.id);
       if (existing && existing.id !== record.id)
         return send(res, 409, { code: "23505", message: "account_already_linked" });

@@ -74,12 +74,12 @@ test("the owner deactivates and revokes an admin, who then loses access", async 
   });
 });
 
-test("granting an unknown email explains the dashboard step", async ({ page }) => {
+test("granting an unknown email explains the registration step", async ({ page }) => {
   await signIn(page, users.owner);
   await page.goto("/admin/accounts");
   await page.getByLabel("البريد الإلكتروني للحساب").fill("ghost@e2e.test");
   await page.getByRole("button", { name: "منح صلاحيات مدير المحل" }).click();
-  await expect(page.getByText(/لا يوجد حساب مؤكد بهذا البريد/)).toBeVisible();
+  await expect(page.getByText(/مفيش حساب مسجل ومؤكد بالإيميل ده/)).toBeVisible();
 });
 
 test("the owner links a technician, who proposes bio and phone and the owner approves from the bell", async ({
